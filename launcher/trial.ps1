@@ -4,7 +4,11 @@ $ErrorActionPreference = "Stop"
 New-Item -ItemType Directory -Force shots, www/latest/download | Out-Null
 Copy-Item "www/download/$tag/manifest.json" www/latest/download/
 $server = Start-Process python -ArgumentList "-m", "http.server", "8123", "--bind", "127.0.0.1", "--directory", "www" -PassThru -WindowStyle Hidden
-Start-Sleep 3
+$up = $false
+for ($n = 0; $n -lt 60 -and -not $up; $n++) {
+  try { Invoke-WebRequest "http://127.0.0.1:8123/latest/download/manifest.json" -UseBasicParsing -TimeoutSec 2 | Out-Null; $up = $true } catch { Start-Sleep -Milliseconds 500 }
+}
+if (-not $up) { throw "The pretend download page did not start." }
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 function Shot($name) {
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -20,7 +24,7 @@ for ($n = 0; $n -lt 120 -and -not $game; $n++) {
   Start-Sleep -Milliseconds 500
   $game = Get-Process Thunder -ErrorAction SilentlyContinue
 }
-if (-not $game) { Shot "stuck"; Get-ChildItem $dir -ErrorAction SilentlyContinue; throw "The game never started." }
+if (-not $game) { Shot "stuck"; Get-Content (Join-Path $dir "launcher.log") -ErrorAction SilentlyContinue; Get-ChildItem $dir -ErrorAction SilentlyContinue; throw "The game never started." }
 Start-Sleep 25
 Shot "game"
 if ($game.HasExited) { throw "The game closed by itself: $($game.ExitCode)" }

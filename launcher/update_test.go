@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func pack(b []byte) []byte {
@@ -94,7 +95,26 @@ func TestRefusesPathsOutsideTheFolder(t *testing.T) {
 	}
 }
 
+func TestTriesAgainAfterAHiccup(t *testing.T) {
+	pause = time.Millisecond
+	m, _, _ := serve(t, "v1", "engine", "game")
+	n := 0
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if n++; n < 3 {
+			w.WriteHeader(503)
+			return
+		}
+		json.NewEncoder(w).Encode(m)
+	}))
+	defer s.Close()
+	base = s.URL
+	if _, err := fetchManifest(); err != nil || n != 3 {
+		t.Fatal(n, err)
+	}
+}
+
 func TestOffline(t *testing.T) {
+	pause = time.Millisecond
 	base = "http://127.0.0.1:1"
 	if _, err := fetchManifest(); err == nil || !strings.Contains(err.Error(), "internet") {
 		t.Fatal(err)

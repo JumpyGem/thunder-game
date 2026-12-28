@@ -93,6 +93,8 @@ func play() {
 }
 
 func fail(t string) {
+	os.MkdirAll(dir, 0o755)
+	os.WriteFile(filepath.Join(dir, "launcher.log"), []byte(time.Now().Format("2006-01-02 15:04:05 ")+t+"\r\n"), 0o644) // helps to find out what went wrong
 	mu.Lock()
 	stuck, canRun = true, installed(dir)
 	mu.Unlock()

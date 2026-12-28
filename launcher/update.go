@@ -42,8 +42,18 @@ type Progress func(text string, part float64) // part below 0: no bar
 var errInUse = errors.New("Thunder is already running. Close it, then try again.")
 var client = &http.Client{Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, TLSHandshakeTimeout: 15 * time.Second, ResponseHeaderTimeout: 30 * time.Second}}
 
+var pause = 1500 * time.Millisecond
+
+// A short hiccup in the connection is no reason to give up, so it asks up to four times.
 func get(url string) (*http.Response, error) {
 	r, err := client.Get(url)
+	for try := 1; try < 4 && (err != nil || r.StatusCode >= 500); try++ {
+		if err == nil {
+			r.Body.Close()
+		}
+		time.Sleep(pause * time.Duration(try))
+		r, err = client.Get(url)
+	}
 	if err != nil {
 		return nil, errors.New("Could not reach the download page. Check your internet.")
 	}
