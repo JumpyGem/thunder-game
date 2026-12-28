@@ -73,6 +73,7 @@ var tilt_stick := Vector2.ZERO        # that stick: x to the right, y nose up
 static var easy := true      # the aircraft flies to where the mouse points
 var aim_d := Vector2.ZERO    # that direction: heading and climb
 var aim_idle := 9.0
+var free := false       # the view is unlocked: the mouse turns your head and the machine keeps going
 var pit: Cockpit = null
 
 func _ready() -> void:
@@ -150,12 +151,14 @@ func push_stick(d: Vector2) -> void: lead = (lead + d).limit_length(1.0)
 
 ## Looks, aims or points the nose. d: radians, right and down.
 func turn(d: Vector2) -> void:
-	if veh and veh.kind == "jet" and seat == 0 and easy and not Input.is_action_pressed("look") and not (Pad.on and Input.is_action_pressed("aim")): aim_d = Vector2(aim_d.x - d.x, clampf(aim_d.y - d.y, -_steep(), _steep())); aim_idle = 0.0
+	if veh and veh.kind == "jet" and seat == 0 and easy and not looking(): aim_d = Vector2(aim_d.x - d.x, clampf(aim_d.y - d.y, -_steep(), _steep())); aim_idle = 0.0
 	elif chopping():
 		if _sighting(): yaw = clampf(yaw - d.x, -2.6, 2.6); pitch = clampf(pitch - d.y, -1.3, 1.3)
 		else: heli_aim(d)
 	elif veh and veh.kind == "heli" and tilt and seat == 0 and not _sighting(): push(d); idle = 0.0
-	else: yaw -= d.x; idle = 0.0; pitch = clampf(pitch - d.y, -1.5, 1.5)
+	else:
+		yaw -= d.x; idle = 0.0; pitch = clampf(pitch - d.y, -1.5, 1.5)
+		if veh and veh.kind == "jet" and not third: yaw = clampf(yaw, -2.75, 2.75) # as far as a neck goes
 
 func next_weapon(way: int) -> void:
 	var all: Array = G.bar_of(q()).filter(func(w): return q().weapons.has(w))
@@ -170,8 +173,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("mark") and ok() and not e.is_echo(): main.duo.point(); return
 	if e.is_action_pressed("swap") and veh and seat == 0 and not e.is_echo(): G.act("swap", {"vel": veh.velocity}); return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if veh and veh.kind == "jet" and seat == 0 and not easy and not Input.is_action_pressed("look"): push_stick(e.relative * 0.006)
+		if veh and veh.kind == "jet" and seat == 0 and not easy and not looking(): push_stick(e.relative * 0.006)
 		else: turn(e.relative * sens * (cam.fov / 75.0))
+	if e.is_action_pressed("freelook") and veh and seat == 0 and not e.is_echo(): unlock(); return
 	if e.is_action_pressed("use"): _tap()
 	if e.is_action_pressed("squad") and ok(): main.hud.squad = not main.hud.squad; return
 	if main.hud.squad and e is InputEventKey and e.pressed and e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_6: _command(e.physical_keycode - KEY_1); return
@@ -527,7 +531,7 @@ func enter(v: Vehicle, st: int) -> void:
 	lead = Vector2.ZERO; tilt_stick = Vector2.ZERO; hover = false; aim_still = 9.0
 	if v.kind == "heli" and v.global_position.y - v.ground(v.global_position) + v.foot < 2.0: v.velocity = Vector3.ZERO; v.basis = Basis(Vector3.UP, v._yaw()) # stands on its wheels, ready to go
 	aim_q = v.global_basis.get_rotation_quaternion(); chase_q = aim_q; v.tipping = Vector3.ZERO
-	yaw = 0; pitch = 0
+	yaw = 0; pitch = 0; free = false
 	gun.visible = false
 	cam.fov = 78
 	third = chase
@@ -544,7 +548,7 @@ func leave() -> void:
 	if veh == null: return
 	veh.driven = false
 	if veh.parts.has("glass"): veh.parts.glass.visible = true
-	if veh.parts.has("canopy"): veh.parts.canopy.visible = true
+	for x in ["canopy", "mid", "seat0", "seat1"]: if veh.parts.has(x): veh.parts[x].visible = true
 	if is_instance_valid(pit): pit.queue_free()
 	pit = null
 	var z: Vector3 = veh.spec.size
@@ -564,8 +568,14 @@ func leave() -> void:
 	cam.position = Vector3(0, 1.6, 0)
 	cam.fov = 75
 
+## Looking around instead of steering. Passengers always can.
+func looking() -> bool: return seat > 0 or free or Input.is_action_pressed("look") or Pad.on and Input.is_action_pressed("aim")
+func unlock() -> void:
+	if veh.kind == "tank": return # its view already turns freely
+	free = not free; idle = 0.0
+	main.hud.note(Pad.words("Look around freely. Press L to face forward again." if free else "Facing forward."))
 ## Holding the right mouse button (or Alt) in a helicopter: the mouse moves the gun sight and the helicopter keeps doing what it was doing.
-func _sighting() -> bool: return Input.is_action_pressed("look") or Input.is_action_pressed("aim")
+func _sighting() -> bool: return free or Input.is_action_pressed("look") or Input.is_action_pressed("aim")
 func chopping() -> bool: return veh != null and veh.kind == "heli" and seat == 0 and sim and tilt
 func heli_aim(d: Vector2) -> void:
 	aim_q = Chopper.aim(aim_q, d); aim_still = 0.0; idle = 0.0
@@ -650,15 +660,17 @@ func _process(dt: float) -> void:
 
 func _view(dt: float) -> void:
 	ride_t += dt; idle += dt
-	if idle > 1.2 and veh.kind in ["car", "bike"] and absf(veh.speed) > 3: # look ahead again once the mouse is left alone
+	if idle > 1.2 and seat == 0 and not free and veh.kind in ["car", "bike"] and absf(veh.speed) > 3: # look ahead again once the mouse is left alone
 		yaw = lerp_angle(yaw, 0.0, minf(1, dt * 3)); pitch = lerpf(pitch, 0.0, minf(1, dt * 3))
 	if veh.parts.has("glass"): veh.parts.glass.visible = third
 	if veh.kind in ["jet", "heli"]:
 		var inside := not third and seat < 2
 		if veh.parts.has("canopy"): veh.parts.canopy.visible = not inside
+		if veh.parts.has("mid"): veh.parts.mid.visible = not inside or seat == 1
+		for i in 2: if veh.parts.has("seat%d" % i): veh.parts["seat%d" % i].visible = not inside or seat != i
 		if inside and not is_instance_valid(pit): pit = Cockpit.new(); veh.add_child(pit); pit.setup(veh, seat); pit.gauges.set_meta("m", main)
 		if is_instance_valid(pit): pit.visible = inside
-		if veh.kind == "jet" and not Input.is_action_pressed("look") and not (Pad.on and Input.is_action_pressed("aim")): yaw = lerpf(yaw, 0.0, minf(1, dt * 6)); pitch = lerpf(pitch, 0.0, minf(1, dt * 6))
+		if veh.kind == "jet" and not looking(): yaw = lerpf(yaw, 0.0, minf(1, dt * 6)); pitch = lerpf(pitch, 0.0, minf(1, dt * 6))
 		if veh.kind == "heli" and tilt and seat == 0 and not _sighting(): yaw = lerpf(yaw, 0.0, minf(1, dt * 5)); pitch = lerpf(pitch, 0.0, minf(1, dt * 5))
 	global_position = veh.global_transform * veh.seat_pos(seat)
 	var e: Vector3 = veh.eye(seat)
@@ -688,6 +700,7 @@ func _view(dt: float) -> void:
 		var hit := get_world_3d().direct_space_state.intersect_ray(r)
 		cam.global_transform = Transform3D(b, (hit.position + (from - to).normalized() * 0.3) if hit else to)
 	else:
+		if veh.kind == "jet": e.x -= signf(yaw) * 0.15 * smoothstep(1.1, 2.5, absf(yaw)) # leans out to see past the seat
 		cam.global_transform = Transform3D(veh.global_basis * look, veh.global_transform * e)
 	cam.rotate_object_local(Vector3.RIGHT, kick * 0.01)
 	if Input.is_action_pressed("aim") and not main.hud.busy(): cam.fov = lerpf(cam.fov, 35, dt * 8)

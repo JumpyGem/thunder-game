@@ -32,8 +32,9 @@ CONTROLS
     It will not save you from hills or buildings. Lots of height makes loops much safer.
     Easier flying: phone > Settings > Helicopters.
   Cars: W go, S brake and reverse, A/D steer, Space handbrake, C changes the view.
-    Drift: tap Space while steering with A or D, then hold W and keep steering to hold the slide. Let go of A or D to straighten up.
-    Hold Space too long and you spin round. Fast cars also slide if you floor them in a tight bend, more so in the rain.
+    Drift: tap Space while steering with A or D, then hold W. Hold A or D for more angle, let go for less, so tapping it holds the slide.
+    Steer the other way to straighten up. Hold Space for more than a second and you spin round.
+    Fast cars also slide if you floor them and keep turning hard for a good while, sooner in the rain.
     Gears change by themselves. The gear and the revs are shown next to your speed.
     Burnout: stand still and hold Space and W. Add A or D for donuts. Let go of Space to launch.
     "Loose tyres" in the phone's Settings turns off sliding from too much power.
@@ -103,7 +104,7 @@ BRAMBLESTAR'S GARAGE
 
 FLYING A PLANE (easy flying, on from the start)
   Point the mouse where you want to fly (the gold ring) and the plane goes there.
-  W goes faster   S slows down   A D roll (steer on the ground)   C cockpit or outside view   hold Alt to look around   Y talk to the tower
+  W goes faster   S slows down   A D roll (steer on the ground)   C cockpit or outside view   L (or click the mouse wheel) to look around, and again to face forward   Y talk to the tower
   1. Sit in a plane by the hangars and press Y. Hold W to roll along the yellow line, steer with A D, let go of W to stop.
   2. At the hold line stop and press Y. Turn on to the runway and hold W. It lifts off by itself.
   3. To land, press Y in the air and point the mouse at each marker. When the tower clears you to land,
@@ -121,6 +122,8 @@ THE WAR MAP (open War on your phone, or M for the map)
   The commander can send a squad or bombers from the War page.
 
 TWO OF YOU TOGETHER
+  Passengers can always look around, in anything. The Viper twin-seat is a fighter with a back seat: one is parked at
+  the base and two at Stormwing. Whoever is in the back can mark targets with Z, and K hands them the controls.
   Get into a tank, the army helicopter or the attack helicopter second and you are the gunner.
   The driver or pilot keeps driving. In the attack helicopter the pilot still has rockets and missiles.
   K hands the controls to the person next to you, even in the air. You then swap jobs.

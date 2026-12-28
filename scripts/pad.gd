@@ -13,6 +13,7 @@ var was := {}               # button -> pressed last time
 var run := false
 var shake := 0.0
 var lock := {}              # buttons still down from a menu do nothing until they are let go
+var tap_l1 := 9.0       # how long L1 has been down
 var spot := Vector2.INF     # the pointer in menus
 
 const COMMON := {"use": 3, "camera": 8, "phone": 11}
@@ -27,11 +28,11 @@ const TIPS := {
 	"car": "R2 go   L2 brake   Left stick steer   Cross + steer drift   Cross + R2 burnout   Triangle get out", "bike": "R2 go   L2 brake   Left stick steer   Triangle get off",
 	"tank": "Left stick drive   Right stick aim   R2 fire   R1 change weapon   Triangle get out",
 	"heli": "R2 L2 power   Left stick points the nose   Right stick rolls   R1 fire   Right change weapon   Cross hover   Circle flares",
-	"jet": "R2 L2 speed   Left stick points where to fly   R1 fire   Right change weapon   Circle flares   Square tower   Triangle get out"}
+	"jet": "R2 L2 speed   Left stick points where to fly   Tap L1 look around   R1 fire   Right change weapon   Circle flares   Square tower   Triangle get out"}
 const HELP := {
 	"Controller on foot": [["Left stick", "Move. Press it to run"], ["Right stick", "Look. Press it to change the view"], ["R2   L2", "Fire and aim"], ["Cross", "Jump, open a parachute"], ["Circle", "Crouch"], ["Square", "Reload"], ["Triangle", "Use, talk, get in. Hold it to work"], ["L1   R1", "Grenade, next weapon"], ["D-pad", "Up phone, down bandage, left squad, right torch"], ["Share", "Inventory"], ["Touchpad", "Map"], ["Options", "Settings"]],
 	"Controller driving": [["R2   L2", "Go, brake and reverse"], ["Left stick", "Steer"], ["Cross", "Handbrake and drift"], ["Square", "Next song"], ["Tank", "Left stick drives, right stick aims, R2 fires, R1 changes weapon"]],
-	"Controller flying": [["Left stick", "Point the nose"], ["Right stick", "Roll. On the ground a plane steers with it"], ["R2   L2", "More and less power"], ["R1   L1", "Fire, zoom and look around"], ["Circle", "Flares"], ["Cross", "Helicopter: hover. Plane: brakes"], ["Square", "Call the tower. Press the left stick to pick another airfield"], ["D-pad", "Right weapon, down gear, left flaps"]],
+	"Controller flying": [["Left stick", "Point the nose"], ["Right stick", "Roll. On the ground a plane steers with it"], ["R2   L2", "More and less power"], ["R1   L1", "Fire and zoom. Tap L1 to look around with the right stick"], ["Circle", "Flares"], ["Cross", "Helicopter: hover. Plane: brakes"], ["Square", "Call the tower. Press the left stick to pick another airfield"], ["D-pad", "Right weapon, down gear, left flaps"]],
 	"Controller in menus": [["Left stick", "Move the pointer"], ["Cross", "Click"], ["Right stick", "Scroll"], ["Circle", "Close"]]}
 const ORDERS := [0, 2, 3, 1, 9, 10]
 const ORDER_NAMES := ["Cross", "Square", "Triangle", "Circle", "L1", "R1"]
@@ -54,7 +55,7 @@ static func words(t: String, kind := "") -> String:
 	if not on: return t
 	if t.begins_with("E  "): t = "Triangle  " + t.substr(3)
 	if t.begins_with("Y ") : t = "Square " + t.substr(2)
-	for r in [["Hold E", "Hold Triangle"], ["Press E", "Press Triangle"], ["PRESS X", "PRESS CIRCLE"], ["press X", "press Circle"], ["Press Y", "Press Square"], ["press Y", "press Square"], ["W A S D", "Left stick"], ["Hold Space", "Hold R2" if kind == "heli" else "Hold Cross"], ["Press Space", "Press Cross"]]: t = t.replace(r[0], r[1])
+	for r in [["Press L ", "Tap L1 "], ["Hold E", "Hold Triangle"], ["Press E", "Press Triangle"], ["PRESS X", "PRESS CIRCLE"], ["press X", "press Circle"], ["Press Y", "Press Square"], ["press Y", "press Square"], ["W A S D", "Left stick"], ["Hold Space", "Hold R2" if kind == "heli" else "Hold Cross"], ["Press Space", "Press Cross"]]: t = t.replace(r[0], r[1])
 	return t
 
 func _stick(x: int, y: int) -> Vector2:
@@ -111,6 +112,7 @@ func _process(dt: float) -> void:
 		if tap[13] or tap[12] or tap[11] or tap[14]: main.hud.squad = false
 		return
 	var c := context(); var m: Dictionary = MAPS[c].duplicate(); m.merge(COMMON)
+	if p.free and c in ["jet", "heli"]: m.erase("left"); m.erase("right") # the right stick turns your head instead
 	for a in held.keys(): if not m.has(a) and a != "run": _press(a, 0.0); held.erase(a)
 	for a in m: _press(a, _val(m[a]))
 	var l := _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y); var r := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y); var z := p.cam.fov / 75.0
@@ -122,6 +124,11 @@ func _process(dt: float) -> void:
 	elif c != "heli" and held.has("run"): _press("run", 0.0)
 	if tap[14] and c in ["jet", "heli"] or tap[10] and c == "tank": if p.ars.guns().size() > 0: p.ars.pick((p.ars.sel + 1) % p.ars.guns().size())
 	if c in ["jet", "heli"] and p.seat == 0:
+		if tap[9]: tap_l1 = 0.0
+		if Input.is_joy_button_pressed(id(), 9): tap_l1 += dt
+		elif tap_l1 < 0.25: tap_l1 = 9.0; p.unlock() # a quick tap unlocks the view, holding it only zooms
+		else: tap_l1 = 9.0
+		if p.free and held.get("aim", 0.0) <= 0 and r != Vector2.ZERO: p.yaw = clampf(p.yaw - r.x * 3.0 * speed * dt, -2.75, 2.75); p.pitch = clampf(p.pitch - r.y * 2.2 * speed * dt, -1.4, 1.4)
 		if held.get("aim", 0.0) > 0: if r != Vector2.ZERO or l != Vector2.ZERO: p.turn((r if r != Vector2.ZERO else l) * 2.2 * speed * z * dt)
 		if c == "jet" and not Player.easy: p.lead = Vector2(l.x, -l.y if flip else l.y)
 		elif l != Vector2.ZERO and held.get("aim", 0.0) <= 0: p.turn(Vector2(l.x, -l.y if flip else l.y) * (1.25 if c == "jet" else 1.5) * speed * dt)

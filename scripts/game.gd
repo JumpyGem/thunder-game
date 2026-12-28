@@ -206,6 +206,10 @@ func host_world(net := true) -> String:
 	if s.v < 13: # the war map
 		s.v = 13
 		if not s.has("front"): s.front = Front.fresh()
+	if s.v < 14: # the two-seat jets arrive
+		s.v = 14
+		_station()
+		for e in _slots(0): if e[0] == "Viper twin-seat" and not s.vehicles.values().any(func(v): return v.home.distance_to(e[1]) < 5.0): add_vehicle(e[0], 0, "", e[1], e[2])
 	me = s.get("play", "host")
 	if not s.members.has(me): me = "host"
 	is_host = true
@@ -363,7 +367,7 @@ func _slots(f: int) -> Array:
 		var part := "core"
 		match D.VEHICLES[n].kind:
 			"heli": lp = Vector2(-420 + a * 24, -110); a += 1; part = "heli"
-			"jet": lp = Vector2(-190 + p * 46, -226); p += 1; part = "air"
+			"jet": lp = Vector2(-190 + p * 46 if p < 5 else 52 + (p - 5) * 46, -226); p += 1; part = "air"
 			_: lp = Vector2(-153 + g * 12, 62); g += 1
 		var w := W.in_base(f, part, lp)
 		out.append([n, Vector3(b.c.x + w.x, b.h + 0.3, b.c.y + w.y), -W.base_turn(f, part, b.q) * PI / 2])

@@ -10,7 +10,7 @@ func _init() -> void:
 	for i in 900: await process_frame; if P.placed: break
 	var F = M.front; var X = load("res://scripts/front.gd"); G.s.pace = 2; F.next_try = 9999.0; M.airwar.next_raid = 9999.0
 	var part := OS.get_environment("PART")
-	ok(G.s.v == 13 and G.s.front.posts.size() == 12, "a new world has twelve places, version %d" % G.s.v)
+	ok(G.s.v == 14 and G.s.front.posts.size() == 12, "a new world has twelve places, version %d" % G.s.v)
 	var go = func(at: Vector2): P.global_position = W.at(at, 1.0); P.velocity = Vector3.ZERO; G.m().pos = P.global_position
 	if part == "take":
 		var i := 3; var m0: int = G.m().money

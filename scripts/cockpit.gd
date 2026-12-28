@@ -104,7 +104,7 @@ class Gauges extends Control:
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("15191b"))
 		var jet := v.kind == "jet"
-		var sp := v.velocity.length()
+		var sp := (v.velocity if v.driven else v.tv).length()
 		var alt := v.global_position.y - W.height(Vector2(v.global_position.x, v.global_position.z))
 		var a := v.air
 		var top: float = v.spec.top * 1.3

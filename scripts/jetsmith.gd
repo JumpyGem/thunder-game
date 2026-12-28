@@ -4,6 +4,7 @@ extends RefCounted
 
 const DARK := Color("1f2326"); const STEEL := Color("7d868b"); const RUB := Color("1d1e20")
 const EYE := Vector3(0, 2.72, -2.21)
+const BACK := Vector3(0, 2.86, -0.85) # the second seat, a little higher so its passenger sees over the pilot
 const MODELS := ["Viper light fighter", "Arrow interceptor", "Titan heavy fighter", "Shade stealth jet", "Boar ground attacker"]
 const ALL := ["Fighter jet", "Viper light fighter", "Arrow interceptor", "Titan heavy fighter", "Shade stealth jet", "Boar ground attacker"]
 const SAY := {
@@ -13,12 +14,17 @@ const SAY := {
 static func _bar(k: Kit, a: Vector3, b: Vector3, t: float, c: Color) -> void: Helismith._bar(k, a, b, t, c)
 
 ## Canopy, seat and undercarriage.
-static func _cabin(k: Kit, cn: Kit, gl: Kit, gk: Kit) -> void:
-	Milsmith._loft(cn, gl, [[-3.55, 0.16, 0.05, 2.28], [-3.05, 0.36, 0.42, 2.26], [-2.4, 0.43, 0.72, 2.28], [-1.7, 0.42, 0.72, 2.3], [-1.05, 0.31, 0.44, 2.36]], 12, func(_j, i, _m): return null if i < 5 or i == 11 else DARK, 0.0)
-	for q in [[-3.05, 0.36, 0.42, 2.26], [-1.05, 0.31, 0.44, 2.36]]:
+static func _cabin(out: Dictionary, k: Kit, cn: Kit, gl: Kit, gk: Kit, two := false) -> void:
+	var top := [[-3.55, 0.16, 0.05, 2.28], [-3.05, 0.36, 0.42, 2.26], [-2.4, 0.43, 0.72, 2.28], [-1.7, 0.42, 0.72, 2.3], [-1.05, 0.31, 0.44, 2.36]]
+	if two: top = [[-3.55, 0.16, 0.05, 2.28], [-3.05, 0.36, 0.42, 2.26], [-2.4, 0.43, 0.74, 2.28], [-1.55, 0.45, 0.88, 2.3], [-0.7, 0.44, 0.88, 2.32], [0.0, 0.38, 0.7, 2.36], [0.5, 0.31, 0.46, 2.38]]
+	Milsmith._loft(cn, gl, top, 12, func(_j, i, _m): return null if i < 5 or i == 11 else DARK, 0.0)
+	for q in ([top[1], top[-1]] if not two else [top[1], top[3], top[-1]]):
 		for i in 6: var a0 := PI * i / 6; var a1 := PI * (i + 1) / 6; _bar(cn, Vector3(cos(a0) * q[1], q[3] + sin(a0) * q[2], q[0]), Vector3(cos(a1) * q[1], q[3] + sin(a1) * q[2], q[0]), 0.035, DARK)
-	k.box(Vector3(0, 2.3, -1.78), Vector3(0.36, 0.7, 0.12), Color("3a3f35"), false); k.box(Vector3(0, 2.72, -1.8), Vector3(0.24, 0.14, 0.12), Color("a8322a"), false)
-	k.quad(Vector3(0.3, 2.05, -1.04), Vector3(-0.3, 2.05, -1.04), Vector3(-0.26, 2.66, -1.04), Vector3(0.26, 2.66, -1.04), DARK)
+	for i in (2 if two else 1): # each seat is a piece of its own, so nobody's own headrest is in the way when they look back
+		var sk := Kit.new(); var o := Vector3(0, i * 0.12, i * 1.36)
+		sk.box(Vector3(0, 2.3, -1.78) + o, Vector3(0.36, 0.7, 0.12), Color("3a3f35"), false); sk.box(Vector3(0, 2.72, -1.8) + o, Vector3(0.24, 0.14, 0.12), Color("a8322a"), false); out["seat%d" % i] = [sk.mesh(), Vector3.ZERO]
+	var bz := 0.51 if two else -1.04
+	k.quad(Vector3(0.3, 2.05, bz), Vector3(-0.3, 2.05, bz), Vector3(-0.26, 2.66, bz), Vector3(0.26, 2.66, bz), DARK)
 	for q in [Vector3(-0.9, 0.34, 2.0), Vector3(0.9, 0.34, 2.0), Vector3(0, 0.34, -3.6)]:
 		var nose: bool = q.x == 0; var o = q + Vector3(signf(q.x) * -0.13, 0, 0)
 		gk.cyl(q, 0.34 if not nose else 0.33, 0.2, RUB, Vector3.RIGHT, 14); gk.cyl(q, 0.18, 0.22, STEEL, Vector3.RIGHT, 10)
@@ -63,13 +69,19 @@ static func build(m: String, out: Dictionary, col: Color, c2: Color, own := fals
 	var lo := col.lightened(0.18)
 	var skin := func(_j, i, p: Vector3): return lo if p.y < 1.62 else (c2 if int(floor(p.z * 0.8) + i) % 5 == 0 else col)
 	var nose := func(j, i, p): return Color("2c3032") if j < 2 else skin.call(j, i, p)
-	_cabin(k, cn, gl, gk)
+	var two := m == "Viper twin-seat"
+	_cabin(out, k, cn, gl, gk, two)
 	match m:
-		"Viper light fighter":
-			Milsmith._loft(cn, gl, [[-6.3, 0.03, 0.03, 1.78], [-5.9, 0.15, 0.14, 1.78], [-5.1, 0.32, 0.31, 1.78], [-4.3, 0.47, 0.46, 1.78], [-3.4, 0.58, 0.58, 1.78], [-2.2, 0.68, 0.64, 1.77], [-0.8, 0.74, 0.68, 1.76]], 14, nose)
-			_bar(cn, Vector3(0, 1.78, -6.25), Vector3(0, 1.78, -6.85), 0.025, STEEL)
+		"Viper light fighter", "Viper twin-seat":
+			if not two: Milsmith._loft(cn, gl, [[-6.3, 0.03, 0.03, 1.78], [-5.9, 0.15, 0.14, 1.78], [-5.1, 0.32, 0.31, 1.78], [-4.3, 0.47, 0.46, 1.78], [-3.4, 0.58, 0.58, 1.78], [-2.2, 0.68, 0.64, 1.77], [-0.8, 0.74, 0.68, 1.76]], 14, nose)
+			else: # in three pieces, so each seat only hides the part it sits in
+				var mk := Kit.new()
+				Milsmith._loft(k, gl, [[-6.3, 0.03, 0.03, 1.78], [-5.9, 0.15, 0.14, 1.78], [-5.1, 0.32, 0.31, 1.78], [-4.3, 0.47, 0.46, 1.78], [-3.4, 0.58, 0.58, 1.78], [-3.15, 0.6, 0.592, 1.778]], 14, nose)
+				Milsmith._loft(mk, gl, [[-3.15, 0.6, 0.592, 1.778], [-2.2, 0.68, 0.64, 1.77], [-1.75, 0.7, 0.653, 1.767]], 14, skin)
+				Milsmith._loft(cn, gl, [[-1.75, 0.7, 0.653, 1.767], [-0.8, 0.74, 0.68, 1.76]], 14, skin); out["mid"] = [mk.mesh(), Vector3.ZERO]
+			_bar(k if two else cn, Vector3(0, 1.78, -6.25), Vector3(0, 1.78, -6.85), 0.025, STEEL)
 			Milsmith._loft(k, gl, [[-0.8, 0.74, 0.68, 1.76], [1.0, 0.9, 0.7, 1.74], [3.2, 0.82, 0.68, 1.75], [5.0, 0.62, 0.6, 1.78]], 14, skin)
-			Milsmith._loft(k, gl, [[-1.05, 0.3, 0.32, 2.36], [-0.2, 0.36, 0.44, 2.3], [2.4, 0.26, 0.36, 2.25], [4.6, 0.1, 0.14, 2.2]], 10, func(_j, _i, _p): return col)
+			Milsmith._loft(k, gl, [[-1.05, 0.3, 0.32, 2.36], [-0.2, 0.36, 0.44, 2.3], [2.4, 0.26, 0.36, 2.25], [4.6, 0.1, 0.14, 2.2]] if not two else [[0.5, 0.31, 0.44, 2.38], [1.3, 0.38, 0.52, 2.32], [3.0, 0.32, 0.46, 2.27], [4.6, 0.14, 0.22, 2.24]], 10, func(_j, _i, _p): return col)
 			# the big mouth under the belly
 			Milsmith._loft(k, gl, [[-2.3, 0.56, 0.3, 1.02], [-1.0, 0.6, 0.36, 1.1], [1.4, 0.56, 0.4, 1.3], [3.0, 0.3, 0.2, 1.4]], 12, func(_j, _i, _p): return lo)
 			k.cyl(Vector3(0, 1.02, -2.27), 0.3, 0.02, Color("0d0f10"), Vector3.FORWARD, 14); k.box(Vector3(0, 1.02, -2.28), Vector3(0.74, 0.3, 0.02), Color("0d0f10"), false)

@@ -23,6 +23,7 @@ const S := {
 	"Light tank": {"box": [[2.84, 0.3, 1.07, 5.6, 0.0], [1.95, 1.07, 1.8, 2.7, 0.15]], "k": 0.79},
 	"Fighter jet": {}, "Cargo plane": {},
 	"Viper light fighter": {"box": [[1.4, 0.8, 2.4, 11.0, -0.3], [8.0, 1.68, 1.84, 2.2, 2.0], [0.3, 2.2, 4.7, 1.8, 4.9]]},
+	"Viper twin-seat": {"box": [[1.4, 0.8, 2.6, 11.0, -0.3], [8.0, 1.68, 1.84, 2.2, 2.0], [0.3, 2.2, 4.7, 1.8, 4.9]]},
 	"Arrow interceptor": {"box": [[2.0, 1.2, 2.4, 14.0, -0.6], [8.6, 1.5, 1.68, 2.6, 4.0], [0.3, 2.2, 5.0, 2.0, 5.3]]},
 	"Titan heavy fighter": {"box": [[2.8, 1.1, 2.4, 13.6, 0.2], [12.0, 1.8, 1.98, 2.6, 2.4], [3.4, 2.0, 4.6, 1.8, 6.0]]},
 	"Shade stealth jet": {"box": [[2.4, 1.2, 2.4, 12.4, 0.0], [8.8, 1.68, 1.84, 2.4, 2.0], [3.4, 2.0, 3.5, 1.4, 5.0]]},
@@ -118,7 +119,7 @@ static func build(m: String, col: Color, c2: Color, own := false) -> Dictionary:
 		"Kestrel 600": _bike(out, col)
 		"Main battle tank", "Light tank": _tank(out, col, c2, S[m].k)
 		"Fighter jet": _fighter(out, col, c2)
-		"Viper light fighter", "Arrow interceptor", "Titan heavy fighter", "Shade stealth jet", "Boar ground attacker": Jetsmith.build(m, out, col, c2, own)
+		"Viper light fighter", "Viper twin-seat", "Arrow interceptor", "Titan heavy fighter", "Shade stealth jet", "Boar ground attacker": Jetsmith.build(m, out, col, c2, own)
 		"Cargo plane": _cargo(out, col, c2)
 		"Island airliner": _airliner(out)
 		"Wren two-seater": _wren(out)
@@ -400,7 +401,7 @@ static func _fighter(out: Dictionary, col: Color, c2: Color) -> void:
 	_loft(cn, gl, [[-3.55, 0.16, 0.05, 2.28], [-3.05, 0.36, 0.42, 2.26], [-2.4, 0.43, 0.72, 2.28], [-1.7, 0.42, 0.72, 2.3], [-1.05, 0.31, 0.44, 2.36]], 12, func(_j, i, _m): return null if i < 5 or i == 11 else DARK, 0.0)
 	for q in [[-3.05, 0.36, 0.42, 2.26], [-1.05, 0.31, 0.44, 2.36]]:
 		for i in 6: var a0 := PI * i / 6; var a1 := PI * (i + 1) / 6; _bar(cn, Vector3(cos(a0) * q[1], q[3] + sin(a0) * q[2], q[0]), Vector3(cos(a1) * q[1], q[3] + sin(a1) * q[2], q[0]), 0.035, DARK)
-	k.box(Vector3(0, 2.3, -1.78), Vector3(0.36, 0.7, 0.12), Color("3a3f35"), false); k.box(Vector3(0, 2.72, -1.8), Vector3(0.24, 0.14, 0.12), Color("a8322a"), false) # ejection seat
+	var sk := Kit.new(); sk.box(Vector3(0, 2.3, -1.78), Vector3(0.36, 0.7, 0.12), Color("3a3f35"), false); sk.box(Vector3(0, 2.72, -1.8), Vector3(0.24, 0.14, 0.12), Color("a8322a"), false); out["seat0"] = [sk.mesh(), Vector3.ZERO] # ejection seat
 	for s in [-1.0, 1.0]:
 		# side intakes
 		var o := [Vector3(s * 0.74, 2.15, -1.9), Vector3(s * 1.28, 2.08, -1.62), Vector3(s * 1.28, 1.3, -1.45), Vector3(s * 0.74, 1.24, -1.7)]

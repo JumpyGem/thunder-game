@@ -36,13 +36,24 @@ func _init() -> void:
 		r = await run.call(18.0, [[2.5, 0.0, 0.5, false]])
 		check(r.beta < 6, "%s gentle bend holds: %s" % [nm, r.log])
 		r = await run.call(20.0, [[2.0, 1.0, 1.0, false], [1.5, 1.0, 1.0, false], [1.5, 1.0, 1.0, false], [1.5, 1.0, 1.0, false]])
-		check(r.beta > 20 if nm == "Toro Furia" else r.beta < 45, "%s floored in a tight bend, most slide %d deg: %s" % [nm, r.beta, r.log])
+		check(r.beta > 8 and r.beta < 45 if nm == "Toro Furia" else r.beta < 45, "%s floored in a tight bend for ages, most slide %d deg: %s" % [nm, r.beta, r.log])
 		r = await run.call(20.0, [[0.7, 0.0, 1.0, true], [0.5, 1.0, 0.3, false], [1.0, 1.0, 0.3, false], [1.0, 1.0, 0.3, false]])
-		check(r.beta > 20 and r.beta < 100 and absf(r.turn) > 60, "%s handbrake then held drift, most %d deg, turned %d: %s" % [nm, r.beta, r.turn, r.log])
+		check(r.beta > 14 and r.beta < 60 and absf(r.turn) > 50, "%s handbrake then held drift, most %d deg, turned %d: %s" % [nm, r.beta, r.turn, r.log])
 		r = await run.call(20.0, [[0.7, 0.0, 1.0, true], [0.6, 0.6, -0.8, false], [2.0, 0.6, 0.0, false]])
 		check(r.end < 5 and r.speed > 3, "%s steering into it straightens out: %s" % [nm, r.log])
 		r = await run.call(25.0, [[1.6, 0.0, 1.0, true], [2.5, 0.0, 0.0, false]])
 		check(r.beta > 60 and r.end < 8, "%s handbrake held too long spins it round: most %d deg, turned %d, %s" % [nm, r.beta, r.turn, r.log])
+		r = await run.call(16.0, [[1.3, 1.0, 1.0, false], [0.4, 1.0, 0.0, false], [1.3, 1.0, -1.0, false], [0.6, 1.0, 0.0, false]])
+		check(r.beta < 4 and r.slip < 0.25, "%s flat out through two ordinary bends keeps its grip: most %.1f deg, %s" % [nm, r.beta, r.log])
+		# somebody on a keyboard, tapping A to hold an angle, who takes a fifth of a second to notice anything
+		for want in ([15.0, 25.0] if nm == "Toro Furia" else [22.0]):
+			await run.call(20.0, [[0.45, 0.0, 1.0, true]]); var seen := []; var near := 0; var all := 0; var most := 0.0; var off := 0.0
+			for i in 300:
+				seen.append(rad_to_deg(atan2(n.slide, maxf(n.speed, 0.1)))); var b: float = seen[maxi(0, i - 12)]
+				n.drive({"throttle": 1.0, "steer": 1.0 if b < want else 0.0, "up": 0.0, "brake": false, "mx": 0.0, "my": 0.0}, 1.0 / 60, 1.0)
+				if i % 30 == 0: await physics_frame
+				if i > 60 and Vector2(n.speed, n.slide).length() > 5.0: all += 1; off += absf(seen[i] - want); most = maxf(most, seen[i]); if absf(seen[i] - want) < 9.0: near += 1
+			check((near > all * 0.8 or nm == "Hopper") and most < 45.0, "%s held at %d deg by tapping A: right for %d%% of the time, %.1f deg off on average, most %d" % [nm, want, 100 * near / maxi(all, 1), off / maxi(all, 1), most])
 		r = await run.call(0.0, [[2.5, 1.0, 0.0, true]])
 		check(absf(r.speed) < 1.5 and r.slip > 0.9, "%s burnout on the spot: %s smoke %.1f" % [nm, r.log, r.slip])
 		r = await run.call(0.0, [[4.0, 1.0, 1.0, true]])

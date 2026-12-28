@@ -1258,7 +1258,7 @@ class Overlay extends Control:
 		# bottom right: weapon or vehicle
 		if p.veh and p.seat == 0 and p.ride_t < 14.0:
 			var tip: String = {"car": "W go   S brake   A D steer   Space + A D drift   Space + W burnout   C change view", "bike": "W go   S brake   A D steer   C change view", "tank": "W S drive   A D turn   Mouse aim   Click fire   1 2 change weapon   C change view",
-				"heli": "Mouse points the nose   W S pitch   A D roll   Space Ctrl power   Shift hover   Right click look   C view" if p.chopping() else "Mouse tilts it (back is nose down)   W cruise   S slow   Space up   Ctrl down   Shift hover   Right click aim" if Player.tilt else "Hold Space to go up   Ctrl down   W S forward and back   A D turn   1 2 3 weapons   X flares", "jet": "W go, S slow   Point the mouse where you want to fly   A D roll   Click fire   1 2 weapons   X flares   Y tower" if Player.easy else "W S power   %s   A D or mouse sideways to roll   Arrows tail   Space brakes   G gear   F flaps   C cockpit   Y tower"}[p.veh.kind]
+				"heli": "Mouse points the nose   W S pitch   A D roll   Space Ctrl power   Shift hover   L look around   C view" if p.chopping() else "Mouse tilts it (back is nose down)   W cruise   S slow   Space up   Ctrl down   Shift hover   Right click aim" if Player.tilt else "Hold Space to go up   Ctrl down   W S forward and back   A D turn   1 2 3 weapons   X flares", "jet": "W go   S slow   Mouse points where to fly   A D roll   L look around   Click fire   X flares   Y tower" if Player.easy else "W S power   %s   A D or mouse sideways to roll   Arrows tail   Space brakes   G gear   F flaps   L look around   C cockpit   Y tower"}[p.veh.kind]
 			if p.veh.kind == "jet" and not Player.easy: tip = tip % ("Mouse forward to climb" if Player.invert_y else "Mouse back to climb")
 			if p.veh.kind == "jet" and p.veh.on_ground: tip = tip.replace("A D roll", "A D steer").replace("A D or mouse sideways to roll   Arrows tail", "A D steer")
 			if Pad.on: tip = Pad.TIPS[p.veh.kind]
@@ -1323,6 +1323,8 @@ class Overlay extends Control:
 		for k in main.duo.seen():
 			_marker(p, k[1] + Vector3(0, 2, 0), Color("ff8a3c"), f)
 			if not p.cam.is_position_behind(k[1]): var ms = p.cam.unproject_position(k[1] + Vector3(0, 2, 0)).clamp(Vector2(40, 130), S - Vector2(40, 150)); draw_arc(ms, 17, 0, TAU, 28, Color("ff8a3c"), 2.5); _out(f, ms + Vector2(-90, 36), k[0], HORIZONTAL_ALIGNMENT_CENTER, 180, 14, Color("ffb27a"))
+		if p.veh and p.seat == 0 and p.free and not hud.panel.visible: _out(f, Vector2(C.x - 300, S.y - 34), Pad.words("LOOKING AROUND   Press L to face forward"), HORIZONTAL_ALIGNMENT_CENTER, 600, 17, Hud.GOLD)
+		if p.veh and p.seat > 0 and p.ride_t < 9.0 and p.veh.kind in ["jet", "heli", "car"]: _out(f, Vector2(C.x - 400, S.y * 0.2 + 30), "Right stick looks around" if Pad.on else "Look around with the mouse   C changes the view   Z marks a target", HORIZONTAL_ALIGNMENT_CENTER, 800, 18, Color.WHITE)
 		if p.veh and p.seat < 2:
 			var mt: String = main.duo.mate(G.me)
 			if mt != "" and p.ride_t < 9.0 and (Duo.GUNNER.has(p.veh.model) or p.seat == 0): _out(f, Vector2(C.x - 400, S.y * 0.2), ("You are the gunner. %s drives." % D.full_name(G.s.members[mt]) if p.veh.kind == "tank" else "You are the gunner. %s flies." % D.full_name(G.s.members[mt])) if p.seat == 1 else ("%s has the guns.   K hands over the controls" % D.full_name(G.s.members[mt]) if Duo.GUNNER.has(p.veh.model) else "K hands the controls to %s" % D.full_name(G.s.members[mt])), HORIZONTAL_ALIGNMENT_CENTER, 800, 20, Color.WHITE)

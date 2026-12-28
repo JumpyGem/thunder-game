@@ -122,6 +122,7 @@ const VEHICLES := {
 	"Attack helicopter": {"kind": "heli", "price": 0, "top": 82.0, "acc": 12.0, "size": Vector3(2.6, 3.5, 11.8), "hp": 800, "seats": 2, "mil": true, "gun": true},
 	"Fighter jet": {"kind": "jet", "price": 0, "top": 240.0, "acc": 24.0, "size": Vector3(9.0, 3.6, 13.0), "hp": 600, "seats": 1, "mil": true, "gun": true},
 	"Viper light fighter": {"kind": "jet", "price": 0, "top": 235.0, "acc": 25.0, "size": Vector3(8.4, 3.6, 12.6), "hp": 500, "seats": 1, "mil": true, "gun": true},
+	"Viper twin-seat": {"kind": "jet", "price": 0, "top": 228.0, "acc": 24.0, "size": Vector3(8.4, 3.6, 12.6), "hp": 520, "seats": 2, "mil": true, "gun": true},
 	"Arrow interceptor": {"kind": "jet", "price": 0, "top": 310.0, "acc": 27.0, "size": Vector3(9.2, 3.8, 15.2), "hp": 560, "seats": 1, "mil": true, "gun": true},
 	"Titan heavy fighter": {"kind": "jet", "price": 0, "top": 265.0, "acc": 24.0, "size": Vector3(12.4, 4.0, 15.4), "hp": 900, "seats": 1, "mil": true, "gun": true},
 	"Shade stealth jet": {"kind": "jet", "price": 0, "top": 250.0, "acc": 23.0, "size": Vector3(9.1, 3.2, 13.0), "hp": 540, "seats": 1, "mil": true, "gun": true, "stealth": true},
@@ -135,6 +136,7 @@ const VEHICLES := {
 const ARMS := {
 	"Fighter jet": [["Cannon", 500], ["Missiles", 6], ["Flares", 12]],
 	"Viper light fighter": [["Cannon", 450], ["Missiles", 4], ["Flares", 12]],
+	"Viper twin-seat": [["Cannon", 400], ["Missiles", 4], ["Flares", 12]],
 	"Arrow interceptor": [["Cannon", 300], ["Missiles", 8], ["Flares", 14]],
 	"Titan heavy fighter": [["Cannon", 700], ["Missiles", 10], ["Flares", 16]],
 	"Shade stealth jet": [["Cannon", 400], ["Missiles", 6], ["Flares", 12]],
@@ -147,11 +149,11 @@ const ARMS := {
 }
 ## Aircraft kept at the air station: [model, which side, place along the flight line].
 const STATION := [["Titan heavy fighter", 5, -190], ["Titan heavy fighter", 5, -98], ["Fighter jet", 5, 52], ["Arrow interceptor", 5, 144],
-	["Viper light fighter", 5, 300], ["Viper light fighter", 5, 332], ["Arrow interceptor", 5, 364], ["Fighter jet", 5, 396], ["Viper light fighter", 5, -300], ["Titan heavy fighter", 5, -332],
+	["Viper light fighter", 5, 300], ["Viper light fighter", 5, 332], ["Arrow interceptor", 5, 364], ["Fighter jet", 5, 396], ["Viper light fighter", 5, -300], ["Titan heavy fighter", 5, -332], ["Viper twin-seat", 5, -364], ["Viper twin-seat", 5, -396],
 	["Shade stealth jet", 6, -190], ["Shade stealth jet", 6, -98], ["Cargo plane", 6, 98], ["Boar ground attacker", 6, 300], ["Boar ground attacker", 6, 332], ["Boar ground attacker", 6, 364], ["Arrow interceptor", 6, -300], ["Fighter jet", 6, -332],
 	["Utility helicopter", 5, 0], ["Attack helicopter", 5, 1], ["Attack helicopter", 5, 2]]
 const FLEETS := [
-	["Patrol 4x4", "Patrol 4x4", "Supply truck", "Ambulance", "Main battle tank", "Light tank", "Utility helicopter", "Attack helicopter", "Fighter jet", "Cargo plane", "Fighter jet", "Fighter jet", "Patrol 4x4", "Supply truck", "Utility helicopter", "Cargo plane"],
+	["Patrol 4x4", "Patrol 4x4", "Supply truck", "Ambulance", "Main battle tank", "Light tank", "Utility helicopter", "Attack helicopter", "Fighter jet", "Cargo plane", "Fighter jet", "Fighter jet", "Patrol 4x4", "Supply truck", "Utility helicopter", "Cargo plane", "Viper twin-seat"],
 	["Patrol 4x4", "Supply truck", "Light tank", "Attack helicopter", "Attack helicopter", "Fighter jet", "Titan heavy fighter", "Arrow interceptor", "Fighter jet"],
 	["Patrol 4x4", "Patrol 4x4", "Supply truck", "Light tank", "Light tank", "Utility helicopter", "Viper light fighter", "Arrow interceptor"],
 	["Patrol 4x4", "Supply truck", "Ambulance", "Light tank", "Utility helicopter", "Utility helicopter", "Cargo plane"],

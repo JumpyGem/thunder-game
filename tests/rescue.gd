@@ -95,5 +95,5 @@ func _init() -> void:
 		var sl = G._slots(fac)
 		check(l.size() == sl.size(), "fleet %d complete" % fac)
 		for i in l.size(): if l[i].home.distance_to(sl[i][1]) > 0.1: off += 1
-	check(G.s.v == 13 and off == 0, "old save upgraded (%d vehicles misplaced)" % off)
+	check(G.s.v == 14 and off == 0, "old save upgraded (%d vehicles misplaced)" % off)
 	print("FAILS: ", fails); quit(1 if fails else 0)
