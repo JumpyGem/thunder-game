@@ -5,7 +5,7 @@ extends RefCounted
 const LESSONS := [
 	{"name": "Taking off", "car": "Viper light fighter", "info": "Roll, lift off, climb and fly through a few rings.", "steps": [
 		["up", "Hold W to go. It lifts off by itself. A and D steer while you are on the ground", 25.0],
-		["up", "Push the mouse forward a little to climb. Get to 1000 feet", 305.0],
+		["up", "Push the mouse forward a little to climb. Get to 1000 feet", 305.0], ["level", "Press Shift. The plane flies straight and level by itself. Do that whenever you get muddled"],
 		["ring", "Point the mouse at the green ring and fly through it", Vector3(2600, 340, 0)], ["ring", "Now this one, off to the right. The plane leans into the turn by itself", Vector3(4000, 420, 700)],
 		["ring", "One more. S slows you down if you are going too fast to turn", Vector3(4600, 380, 2200)]]},
 	{"name": "Diving, climbing and rolling", "car": "Viper light fighter", "info": "Pull back to dive, push forward to climb, hold A or D to roll right over.", "steps": [
@@ -46,6 +46,9 @@ var ring: MeshInstance3D
 var told := false
 var best := INF
 var late := 0.0
+
+## Everyone who has passed every lesson may fly, whatever their job.
+static func wings(q: Dictionary) -> bool: return q.get("school", []).size() >= LESSONS.size()
 
 static func title(e: Dictionary) -> String: return "Flying school: %s" % LESSONS[e.les].name
 
@@ -122,6 +125,7 @@ func tick(dt: float) -> void:
 		"down": done = n.on_ground
 		"stop": done = n.on_ground and absf(n.speed) < 2.0
 		"kill": done = fun.ev.who[G.me].pts >= s[2]
+		"level": done = Input.is_action_just_pressed("run")
 		"flare": done = Input.is_action_just_pressed("flare")
 		"hover":
 			held = held + dt if not n.on_ground and agl > 8.0 and n.velocity.length() < 3.0 else 0.0

@@ -35,7 +35,7 @@ func swap(q: Dictionary, vel: Vector3) -> void:
 	var v: Dictionary = G.s.vehicles.get(s[0], {}); var m: Dictionary = G.s.members[o]
 	if v.is_empty() or v.has("ev"): return
 	var k: String = D.VEHICLES[v.model].kind
-	if m.rank < 5 and (k in ["heli", "jet"] and m.role != "Pilot" or k == "tank" and m.role != "Tank crew"): G.tell(q.id, "%s is not trained for this." % D.full_name(m)); return
+	if k in ["heli", "jet"] and not G.may_fly(m) or m.rank < 5 and k == "tank" and m.role != "Tank crew": G.tell(q.id, "%s is not trained for this." % D.full_name(m)); return
 	if v.owner != "" and not v.owner in [q.id, o]: return
 	G.send_fx("swap", {"veh": v.id, "a": q.id, "b": o, "vel": vel})
 	G.tell(o, "You have the controls!"); G.tell(q.id, "%s has the controls." % D.full_name(m))

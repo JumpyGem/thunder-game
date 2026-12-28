@@ -279,7 +279,7 @@ func _seat(id: String, vid: String) -> void:
 	if st == 0:
 		if v.owner != "" and v.owner != id: G.tell(id, "It is locked. It belongs to %s." % D.full_name(G.s.members[v.owner])); return
 		if q.fac == v.fac and q.rank < 5:
-			if k in ["heli", "jet"] and q.role != "Pilot": G.tell(id, "Only pilots may fly. Ask the commander for a posting."); return
+			if k in ["heli", "jet"] and not G.may_fly(q): G.tell(id, "You need your wings to fly that. Pass the flying lessons (press J, then Flying school), or ask the commander to make you a pilot."); return
 			if k == "tank" and q.role != "Tank crew": G.tell(id, "Only tank crew may drive that. Ask the commander for a posting."); return
 		if q.fac != v.fac and v.owner == "": G._rel(q.fac, v.fac, -10)
 	seats[id] = [vid, st]

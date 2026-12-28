@@ -22,17 +22,17 @@ const MAPS := {
 	"car": {"fwd": "R2", "back": "L2", "left": "LX-", "right": "LX+", "jump": 0, "reload": 2},
 	"tank": {"fwd": "LY-", "back": "LY+", "left": "LX-", "right": "LX+", "fire": "R2", "aim": "L2"},
 	"heli": {"jump": "R2", "crouch": "L2", "left": "RX-", "right": "RX+", "fire": 10, "aim": 9, "flare": 1, "run": 0, "tower": 2, "field": 7},
-	"jet": {"fwd": "R2", "back": "L2", "left": "RX-", "right": "RX+", "jump": 0, "fire": 10, "aim": 9, "flare": 1, "tower": 2, "field": 7, "grenade": 12, "torch": 13},
+	"jet": {"run": 0, "fwd": "R2", "back": "L2", "left": "RX-", "right": "RX+", "jump": 0, "fire": 10, "aim": 9, "flare": 1, "tower": 2, "field": 7, "grenade": 12, "torch": 13},
 	"ride": {}}
 const TIPS := {
 	"car": "R2 go   L2 brake   Left stick steer   Cross + steer drift   Cross + R2 burnout   Triangle get out", "bike": "R2 go   L2 brake   Left stick steer   Triangle get off",
 	"tank": "Left stick drive   Right stick aim   R2 fire   R1 change weapon   Triangle get out",
 	"heli": "R2 L2 power   Left stick points the nose   Right stick rolls   R1 fire   Right change weapon   Cross hover   Circle flares",
-	"jet": "R2 L2 speed   Left stick points where to fly   Tap L1 look around   R1 fire   Right change weapon   Circle flares   Square tower   Triangle get out"}
+	"jet": "R2 L2 speed   Left stick points where to fly   Cross straight and level   Tap L1 look around   R1 fire   Right change weapon   Circle flares   Square tower   Triangle get out"}
 const HELP := {
 	"Controller on foot": [["Left stick", "Move. Press it to run"], ["Right stick", "Look. Press it to change the view"], ["R2   L2", "Fire and aim"], ["Cross", "Jump, open a parachute"], ["Circle", "Crouch"], ["Square", "Reload"], ["Triangle", "Use, talk, get in. Hold it to work"], ["L1   R1", "Grenade, next weapon"], ["D-pad", "Up phone, down bandage, left squad, right torch"], ["Share", "Inventory"], ["Touchpad", "Map"], ["Options", "Settings"]],
 	"Controller driving": [["R2   L2", "Go, brake and reverse"], ["Left stick", "Steer"], ["Cross", "Handbrake and drift"], ["Square", "Next song"], ["Tank", "Left stick drives, right stick aims, R2 fires, R1 changes weapon"]],
-	"Controller flying": [["Left stick", "Point the nose"], ["Right stick", "Roll. On the ground a plane steers with it"], ["R2   L2", "More and less power"], ["R1   L1", "Fire and zoom. Tap L1 to look around with the right stick"], ["Circle", "Flares"], ["Cross", "Helicopter: hover. Plane: brakes"], ["Square", "Call the tower. Press the left stick to pick another airfield"], ["D-pad", "Right weapon, down gear, left flaps"]],
+	"Controller flying": [["Left stick", "Point the nose"], ["Right stick", "Roll. On the ground a plane steers with it"], ["R2   L2", "More and less power"], ["R1   L1", "Fire and zoom. Tap L1 to look around with the right stick"], ["Circle", "Flares"], ["Cross", "Helicopter: hover. Plane: straight and level, brakes on the ground"], ["Square", "Call the tower. Press the left stick to pick another airfield"], ["D-pad", "Right weapon, down gear, left flaps"]],
 	"Controller in menus": [["Left stick", "Move the pointer"], ["Cross", "Click"], ["Right stick", "Scroll"], ["Circle", "Close"]]}
 const ORDERS := [0, 2, 3, 1, 9, 10]
 const ORDER_NAMES := ["Cross", "Square", "Triangle", "Circle", "L1", "R1"]
@@ -55,7 +55,7 @@ static func words(t: String, kind := "") -> String:
 	if not on: return t
 	if t.begins_with("E  "): t = "Triangle  " + t.substr(3)
 	if t.begins_with("Y ") : t = "Square " + t.substr(2)
-	for r in [["Press L ", "Tap L1 "], ["Hold E", "Hold Triangle"], ["Press E", "Press Triangle"], ["PRESS X", "PRESS CIRCLE"], ["press X", "press Circle"], ["Press Y", "Press Square"], ["press Y", "press Square"], ["W A S D", "Left stick"], ["Hold Space", "Hold R2" if kind == "heli" else "Hold Cross"], ["Press Space", "Press Cross"]]: t = t.replace(r[0], r[1])
+	for r in [["Press L ", "Tap L1 "], ["Press Shift", "Press Cross"], ["Hold E", "Hold Triangle"], ["Press E", "Press Triangle"], ["PRESS X", "PRESS CIRCLE"], ["press X", "press Circle"], ["Press Y", "Press Square"], ["press Y", "press Square"], ["W A S D", "Left stick"], ["Hold Space", "Hold R2" if kind == "heli" else "Hold Cross"], ["Press Space", "Press Cross"]]: t = t.replace(r[0], r[1])
 	return t
 
 func _stick(x: int, y: int) -> Vector2:
@@ -121,7 +121,7 @@ func _process(dt: float) -> void:
 		if l.length() < 0.3: run = false
 		_press("run", 1.0 if run else 0.0)
 		if tap[10]: p.next_weapon(1)
-	elif c != "heli" and held.has("run"): _press("run", 0.0)
+	elif not c in ["heli", "jet"] and held.has("run"): _press("run", 0.0)
 	if tap[14] and c in ["jet", "heli"] or tap[10] and c == "tank": if p.ars.guns().size() > 0: p.ars.pick((p.ars.sel + 1) % p.ars.guns().size())
 	if c in ["jet", "heli"] and p.seat == 0:
 		if tap[9]: tap_l1 = 0.0

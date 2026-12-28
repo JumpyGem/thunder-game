@@ -581,6 +581,8 @@ func _school(m: Dictionary) -> void:
 	if busy_: _fun_line()
 	var done: Array = m.get("school", [])
 	label("Short lessons with an aircraft on loan. You cannot break anything, and you are brought back afterwards. The first time you pass each one you get $%d." % School.PRIZE, null, 16, DIM)
+	var left_ := School.LESSONS.size() - done.size()
+	label("You have your wings! You may fly your military's planes and helicopters." if School.wings(m) else ("Pass %s to get your wings. Then you may fly your military's planes and helicopters, whatever your job is." % ("all five" if done.is_empty() else ("the last one" if left_ == 1 else "%d more" % left_))), card(null, Color("2b2716")), 18, GOLD)
 	for i in School.LESSONS.size():
 		var L: Dictionary = School.LESSONS[i]
 		var h := row(card(null, Color("22352a") if i in done else Color("2b333a")))
@@ -612,7 +614,7 @@ func _today(m: Dictionary) -> void:
 		var mine: bool = m.job.get("op", "") == o.id
 		label(o.name, h, 19)
 		var gone: bool = o.state == "out" and not o.kind in ["jets", "drill", "scramble"]
-		var no_fly: bool = o.kind in ["jets", "scramble"] and m.role != "Pilot" and m.rank < 5
+		var no_fly: bool = o.kind in ["jets", "scramble"] and not G.may_fly(m)
 		label("Out now" if o.state == "out" else ("Leaving now" if o.left < 1 else "Leaves in %d:%02d" % [int(o.left) / 60, int(o.left) % 60]), h, 16, DIM if gone else GREEN).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		button("Joined" if mine else ("Pilots only" if no_fly else ("Left already" if gone else "Join")), func(): G.act("join", {"op": o.id}); main.set_gps(Vector2(o.pos.x, o.pos.z)); close(), h, not mine and not gone and not no_fly)
 		label("Led by %s.  %s  Pays $%d." % [D.full_name(G.s.members[o.lead]) if G.s.members.has(o.lead) else "someone", o.info, D.JOBS[o.name].pay], k, 15, DIM)
@@ -622,7 +624,7 @@ func _today(m: Dictionary) -> void:
 		label(g, h, 16, DIM).custom_minimum_size.x = 150; h.get_child(0).size_flags_horizontal = Control.SIZE_FILL
 		var fl := flow(h)
 		for j in D.JOB_GROUPS[g]:
-			if j in ["Air recon", "Helicopter rescue"] and m.role != "Pilot" and m.rank < 5: continue
+			if j in ["Air recon", "Helicopter rescue"] and not G.may_fly(m): continue
 			if j == "Steal intel" and m.rank < 1: continue
 			var bt := button("%s  $%d" % [j, D.JOBS[j].pay], func(): G.act("take", {"job": j, "target": target_fac}), fl, m.job.get("name", "") != j)
 			bt.tooltip_text = D.JOBS[j].desc
@@ -797,7 +799,7 @@ const KEYS_HELP := {
 	"With a friend": [["Get in second", "Gunner in tanks and army helicopters"], ["K", "Hand the controls to them"], ["Z", "Mark a target. You both get paid if they hit it"]],
 	"Talking": [["V", "Talk to people nearby"], ["B", "Talk on the radio"]],
 	"Cars and tanks": [["W   S", "Go, brake and reverse"], ["A   D", "Steer"], ["Space", "Handbrake. Hold it in a bend to drift"], ["Space + W", "Burnout"], ["R", "Next song"], ["C", "Change view"]],
-	"Aircraft": [["Mouse", "Plane: point where you want to go. Helicopter: the nose follows, back is nose down"], ["W   S", "Plane: faster and slower. Helicopter: nose down and up"], ["Space   Ctrl", "Helicopter: more and less power"], ["A   D", "Plane: turn. Helicopter: roll"], ["Left   Right", "Helicopter: tail"], ["Shift", "Helicopter: hover by itself, on and off"], ["Right click", "Helicopter: aim the guns without steering"], ["1 2 3", "Choose a weapon"], ["X", "Flares, against missiles"], ["Y", "Call the tower"], ["O", "Pick another airfield to land at"]],
+	"Aircraft": [["Mouse", "Plane: point where you want to go. Helicopter: the nose follows, back is nose down"], ["W   S", "Plane: faster and slower. Helicopter: nose down and up"], ["Space   Ctrl", "Helicopter: more and less power"], ["A   D", "Roll. On the ground a plane steers with them"], ["Left   Right", "Helicopter: tail"], ["Shift", "Plane: straight and level. Helicopter: hover by itself, on and off"], ["Right click", "Helicopter: aim the guns without steering"], ["1 2 3", "Choose a weapon"], ["X", "Flares, against missiles"], ["Y", "Call the tower"], ["O", "Pick another airfield to land at"]],
 }
 func _controls() -> void:
 	var gr := GridContainer.new(); gr.columns = 2; gr.size_flags_horizontal = Control.SIZE_EXPAND_FILL; gr.add_theme_constant_override("h_separation", 12); gr.add_theme_constant_override("v_separation", 12); body.add_child(gr)
@@ -1146,7 +1148,8 @@ func _settings() -> void:
 	if G.m().rank >= 5: var cq := CheckButton.new(); cq.text = "Surprises (ambushes, downed pilots, spies, power cuts)"; cq.button_pressed = not G.s.get("quiet", false); cq.toggled.connect(func(v): G.act("quiet", {"on": not v})); body.add_child(cq)
 	var c2 := CheckButton.new(); c2.text = "Steering help (cars follow the bend when you let go of A and D)"; c2.button_pressed = Vehicle.assist; c2.toggled.connect(func(v): Vehicle.assist = v); body.add_child(c2)
 	var c6 := CheckButton.new(); c6.text = "Loose tyres (fast cars slide if you floor it in a bend)"; c6.button_pressed = Vehicle.loose; c6.toggled.connect(func(v): Vehicle.loose = v); body.add_child(c6)
-	var c5 := CheckButton.new(); c5.text = "Easy flying (point the mouse and the plane goes there)"; c5.button_pressed = Player.easy; c5.toggled.connect(func(v): Player.easy = v; _show()); body.add_child(c5)
+	var h8 := row(); label("Planes", h8)
+	options(["Simple: calm mouse, looks after its own speed", "Quick: the same, but twitchier and steeper", "Real: you work the stick yourself"], 2 if not Player.easy else (0 if Player.simple else 1), func(i): Player.easy = i < 2; Player.simple = i == 0; _show(), h8)
 	var h7 := row(); label("Helicopters", h7)
 	options(["Real: no limits, you can loop and crash", "Easy: stays level and dodges things", "Keys only"], 2 if not Player.tilt else (0 if Player.sim else 1), func(i): Player.tilt = i < 2; Player.sim = i == 0, h7)
 	if not Player.easy:
@@ -1258,7 +1261,7 @@ class Overlay extends Control:
 		# bottom right: weapon or vehicle
 		if p.veh and p.seat == 0 and p.ride_t < 14.0:
 			var tip: String = {"car": "W go   S brake   A D steer   Space + A D drift   Space + W burnout   C change view", "bike": "W go   S brake   A D steer   C change view", "tank": "W S drive   A D turn   Mouse aim   Click fire   1 2 change weapon   C change view",
-				"heli": "Mouse points the nose   W S pitch   A D roll   Space Ctrl power   Shift hover   L look around   C view" if p.chopping() else "Mouse tilts it (back is nose down)   W cruise   S slow   Space up   Ctrl down   Shift hover   Right click aim" if Player.tilt else "Hold Space to go up   Ctrl down   W S forward and back   A D turn   1 2 3 weapons   X flares", "jet": "W go   S slow   Mouse points where to fly   A D roll   L look around   Click fire   X flares   Y tower" if Player.easy else "W S power   %s   A D or mouse sideways to roll   Arrows tail   Space brakes   G gear   F flaps   L look around   C cockpit   Y tower"}[p.veh.kind]
+				"heli": "Mouse points the nose   W S pitch   A D roll   Space Ctrl power   Shift hover   L look around   C view" if p.chopping() else "Mouse tilts it (back is nose down)   W cruise   S slow   Space up   Ctrl down   Shift hover   Right click aim" if Player.tilt else "Hold Space to go up   Ctrl down   W S forward and back   A D turn   1 2 3 weapons   X flares", "jet": "W faster   S slower   Mouse points where to fly   Shift level out   A D roll   L look   Click fire   X flares   Y tower" if Player.easy else "W S power   %s   A D or mouse sideways to roll   Arrows tail   Space brakes   G gear   F flaps   L look around   C cockpit   Y tower"}[p.veh.kind]
 			if p.veh.kind == "jet" and not Player.easy: tip = tip % ("Mouse forward to climb" if Player.invert_y else "Mouse back to climb")
 			if p.veh.kind == "jet" and p.veh.on_ground: tip = tip.replace("A D roll", "A D steer").replace("A D or mouse sideways to roll   Arrows tail", "A D steer")
 			if Pad.on: tip = Pad.TIPS[p.veh.kind]

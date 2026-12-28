@@ -397,6 +397,9 @@ func _rel(a: int, b: int, d: float) -> void:
 		_pact(a, b, 2); say("%s and %s are now at war." % [D.FACTIONS[a].name, D.FACTIONS[b].name])
 
 func _pact(a: int, b: int, v: int) -> void: s.pact[a][b] = v; s.pact[b][a] = v; dirty = true
+## Pilots, the top ranks and anyone who has passed flying school.
+func may_fly(q: Dictionary) -> bool: return q.get("role", "") == "Pilot" or int(q.get("rank", 0)) >= 5 or School.wings(q)
+
 func allied(a: int, b: int) -> bool: return a == b or s.pact[a][b] == 1
 func at_war(a: int, b: int) -> bool: return a != b and s.pact[a][b] == 2
 func cell_of(p: Vector2) -> Vector2i: return Vector2i(((p + Vector2(W.HALF, W.HALF)) / MCELL).floor()).clamp(Vector2i.ZERO, Vector2i(MAPN - 1, MAPN - 1))

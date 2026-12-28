@@ -37,6 +37,7 @@ func _init() -> void:
 						n.global_position = o - F.foes[id].dir * 700.0; n.basis = Basis.looking_at(F.foes[id].dir, Vector3.UP); n.air.v = F.foes[id].dir * 130.0; P.aim_d = Vector2(n._yaw(), 0)
 						if s[2] == 1: F._hurt(id, "host", 40.0)
 						else: G.act("homing", {"veh": n.vid, "tgt": id, "vel": n.air.v, "pos": n.global_position})
+				"level": Input.action_press("run"); await physics_frame; await physics_frame; Input.action_release("run")
 				"flare": Input.action_press("flare"); await physics_frame; await physics_frame; Input.action_release("flare")
 		else:
 			match s[0]:

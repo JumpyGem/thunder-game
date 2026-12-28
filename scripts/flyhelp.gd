@@ -75,6 +75,13 @@ static func fly(v: Vehicle, aim: Vector2, idle: float, keys: Dictionary, atc: At
 		var goal := ref if final else ref * 1.4
 		out.thr = clampf(0.4 + (goal - sp) * 0.06, 0, 1)
 		if final and agl < 5: out.thr = 0.0
+	elif keys.get("simple", false): # W is faster, S is slower, and it keeps the speed it had when they are let go
+		if keys.throttle > 0.1: out.thr = 1.0; a.hold = sp
+		elif keys.throttle < -0.1: out.thr = 0.0; a.hold = sp
+		else:
+			var keep := maxf(a.get("hold", ref * 1.8), vs * 1.6)
+			a.even = clampf(a.get("even", v.throttle) + (keep - sp) * 0.02 * dt, 0.0, 1.0)
+			out.thr = clampf(a.even + (keep - sp) * 0.06, 0.0, 1.0)
 	if sp < vs * 1.2 and agl > 14: out.thr = 1.0
 	# the path wanted, kept out of the ground
 	var big: bool = v.spec.has("cargo")
@@ -92,11 +99,13 @@ static func fly(v: Vehicle, aim: Vector2, idle: float, keys: Dictionary, atc: At
 			gt = maxf(gt, minf(atan2(W.height(q) + 32.0 - p.y, maxf(dir.length() * t, 1.0)), 0.6))
 	# bank towards the marker, less for a big aircraft and less near the ground
 	var can: float = 0.5 * Flight.RHO * exp(-maxf(p.y, 0.0) / 9000.0) * sp * sp * d.S * (d.cla * d.amax * 0.82 + d.flaps[a.flap][0]) / (d.m * Flight.G0) # Gs the wing has to give at this speed
+	var easy: bool = keys.get("simple", false)
 	var top_b: float = minf(minf(0.88 if big else 1.45, acos(clampf(1.0 / maxf(can, 1.02), 0.0, 1.0))), clampf(0.04 + agl * 0.02, 0.04, 1.45))
 	var ang := wrapf(aim.x - atan2(-vel.x, -vel.z), -PI, PI) # to the left is positive
+	if easy: top_b = minf(top_b, lerpf(0.75, 1.45, smoothstep(0.2, 0.55, absf(ang)))) # only a far marker makes it lean right over
 	var soft := lerpf(0.3, 1.0, smoothstep(0.0, 0.3, absf(ang))) # a small move of the mouse is a gentle nudge, a big one a hard turn
 	var bank_t := clampf(-atan(sp * ang * soft * (0.75 if big else 1.1) / Flight.G0), -top_b, top_b) # the tilt that swings it round at the same pace whatever the speed
-	a.lean = lerpf(a.get("lean", bank_t), bank_t, 1.0 - exp(-dt * lerpf(4.5, 16.0, smoothstep(0.04, 0.16, absf(ang))))) # a shaky hand does not rock the wings
+	a.lean = lerpf(a.get("lean", bank_t), bank_t, 1.0 - exp(-dt * (lerpf(3.0, 7.0, smoothstep(0.08, 0.4, absf(ang))) if easy else lerpf(4.5, 16.0, smoothstep(0.04, 0.16, absf(ang)))))) # a shaky hand does not rock the wings
 	bank_t = a.lean
 	var r := v.basis.x
 	var bank := atan2(-r.y, v.basis.y.y)

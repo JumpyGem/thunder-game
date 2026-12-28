@@ -70,9 +70,11 @@ var aim_still := 9.0
 var hover := false                   # Shift: stops and holds still by itself
 static var tilt := true       # helicopters lean the way the mouse is pushed
 var tilt_stick := Vector2.ZERO        # that stick: x to the right, y nose up
+static var simple := true    # the calmest way to fly: a gentle mouse, a marker that stays near the nose, and a speed that holds itself
 static var easy := true      # the aircraft flies to where the mouse points
 var aim_d := Vector2.ZERO    # that direction: heading and climb
 var aim_idle := 9.0
+var settle := false    # Shift was pressed and the wings are still coming level
 var free := false       # the view is unlocked: the mouse turns your head and the machine keeps going
 var pit: Cockpit = null
 
@@ -151,7 +153,10 @@ func push_stick(d: Vector2) -> void: lead = (lead + d).limit_length(1.0)
 
 ## Looks, aims or points the nose. d: radians, right and down.
 func turn(d: Vector2) -> void:
-	if veh and veh.kind == "jet" and seat == 0 and easy and not looking(): aim_d = Vector2(aim_d.x - d.x, clampf(aim_d.y - d.y, -_steep(), _steep())); aim_idle = 0.0
+	if veh and veh.kind == "jet" and seat == 0 and easy and not looking():
+		if simple and not Pad.on: d *= 0.5
+		if veh.on_ground and simple: return # nothing to point at until it is flying
+		aim_d = Vector2(aim_d.x - d.x, clampf(aim_d.y - d.y, -_steep(), _steep())); aim_idle = 0.0; settle = false
 	elif chopping():
 		if _sighting(): yaw = clampf(yaw - d.x, -2.6, 2.6); pitch = clampf(pitch - d.y, -1.3, 1.3)
 		else: heli_aim(d)
@@ -605,7 +610,7 @@ func _chop(typing: bool, dt: float) -> Dictionary:
 ## Pulling the mouse back puts the nose down, pushing it forward brings it up.
 func push(d: Vector2) -> void: tilt_stick = (tilt_stick + Vector2(d.x, -d.y) * 1.5).limit_length(1.0)
 
-func _steep() -> float: return 0.7 if veh.spec.has("cargo") else 1.05 # how sharply easy flying may climb or dive
+func _steep() -> float: return 0.6 if simple else 0.7 if veh.spec.has("cargo") else 1.05 # how sharply easy flying may climb or dive
 
 func _ease(x: float) -> float: return signf(x) * pow(maxf(0.0, (absf(x) - 0.08) / 0.92), 1.25) # gentle near the middle
 
@@ -630,11 +635,19 @@ func _ride(dt: float, typing: bool) -> void:
 			if absf(i.get("roll", 0.0)) > 0.05: aim_idle = 0.0
 			if not typing: ky += Vector2(float(Input.is_physical_key_pressed(KEY_LEFT)) - float(Input.is_physical_key_pressed(KEY_RIGHT)), float(Input.is_physical_key_pressed(KEY_UP)) - float(Input.is_physical_key_pressed(KEY_DOWN)))
 			if typing: ky = Vector2.ZERO
-			if ky != Vector2.ZERO: aim_d += ky * dt * (0.7 if veh.spec.has("cargo") else 1.5); aim_d.y = clampf(aim_d.y, -_steep(), _steep()); aim_idle = 0.0
+			if ky != Vector2.ZERO: aim_d += ky * dt * (0.7 if veh.spec.has("cargo") else 0.8 if simple else 1.5); aim_d.y = clampf(aim_d.y, -_steep(), _steep()); aim_idle = 0.0
 			i.shoot = not typing and not main.hud.busy() and (Input.is_action_pressed("fire") or Input.is_action_pressed("aim") and not Pad.on)
+			i.simple = simple
+			if not typing and Input.is_action_just_pressed("run") and not veh.on_ground: # Shift: straight and level, whatever was going on
+				aim_d = Vector2(veh._yaw(), 0.0); aim_idle = 0.0; settle = true; main.hud.note("Flying straight and level.")
+			if settle: # straight on from wherever it points once the wings are level
+				if aim_idle < 0.001 and aim_d.y != 0.0 or veh.on_ground or absf(i.get("roll", 0.0)) > 0.05: settle = false
+				elif absf(veh.global_basis.x.y) < 0.05: settle = false
+				else: aim_d.x = atan2(-veh.velocity.x, -veh.velocity.z)
+			elif simple and aim_idle > 0.7 and absf(aim_d.y) < 0.12 and not veh.on_ground and absf(i.get("roll", 0.0)) < 0.05: aim_d.y = move_toward(aim_d.y, 0.0, dt * 0.08) # nearly level is level
 			i = FlyHelp.fly(veh, aim_d, aim_idle, i, main.atc, dt)
 			aim_d = i.aim
-			var side := 1.2 if third else 0.6 # the marker never runs off behind the aircraft
+			var side := (0.75 if simple else 1.2) if third else 0.6 # the marker never runs off behind the aircraft
 			aim_d.x = veh._yaw() + clampf(wrapf(aim_d.x - veh._yaw(), -PI, PI), -side, side)
 		elif chopping(): i.chop = _chop(typing, dt)
 		elif veh.kind == "heli" and tilt:

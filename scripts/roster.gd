@@ -268,7 +268,7 @@ func join(q: Dictionary, id: String) -> void:
 	if g.is_empty() or g.fac != q.fac: G.tell(q.id, "That one has already finished."); return
 	if q.status != "ok": return
 	if g.state == "out" and g.kind in ["air", "border", "supply", "airlift"]: G.tell(q.id, "They have already left. The next one will be along soon."); return
-	if g.kind in ["jets", "scramble"] and q.role != "Pilot" and q.rank < 5: G.tell(q.id, "You need to be a pilot for that. Ask the commander, or ride with the air patrol."); return
+	if g.kind in ["jets", "scramble"] and not G.may_fly(q): G.tell(q.id, "You need your wings for that. Pass the flying lessons (press J, then Flying school), or ride with the air patrol."); return
 	var full = G.s.vehicles.has(g.veh) and not g.kind in ["jets", "scramble"] and g["in"].size() >= D.VEHICLES[G.s.vehicles[g.veh].model].seats - 1
 	if full: G.tell(q.id, "No free seats on that one."); return
 	var nm := D.full_name(G.s.members[g.lead])

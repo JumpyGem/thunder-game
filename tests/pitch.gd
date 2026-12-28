@@ -7,7 +7,7 @@ func _init() -> void:
 	var G = root.get_node("G"); var W = root.get_node("W"); root.disable_3d = true
 	G.save_path = "user://pi%d.save" % OS.get_process_id()
 	var M = load("res://main.tscn").instantiate(); root.add_child(M); await process_frame
-	G.host_world(false); G.s.auto = false; var P = M.player; P.easy = true
+	G.host_world(false); G.s.auto = false; var P = M.player; P.easy = true; P.simple = not OS.has_environment("QUICK")
 	var cs := OS.get_environment("PLANE"); var big := cs == "Cargo plane"
 	var v = G.s.vehicles.values().filter(func(x): return x.model == cs and x.fac == 0 and not M.occupied(x.id))[0]
 	P.teleport(v.pos + Vector3(0, 0.3, 4)); G.m().pos = v.pos + Vector3(0, 0.3, 4)
@@ -23,7 +23,7 @@ func _init() -> void:
 	await put.call(2200.0, S * 0.9, 110.0 if big else 160.0)
 	for i in 60: await physics_frame
 	var from: float = gam.call(); var lvl := 0.0; var dn := 0.0; var most := 0.0
-	P.turn(Vector2(0, S * 2.0)) # pull the mouse right back
+	P.turn(Vector2(0, S * 4.0)) # pull the mouse right back
 	check(P.aim_d.y < 0, "mouse back points down")
 	for i in 60 * 40:
 		P.aim_idle = 0.0; await physics_frame

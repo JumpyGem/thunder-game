@@ -252,7 +252,7 @@ func _learned(q: Dictionary) -> void:
 	var l: Array = q.get("school", [])
 	if not ev.les in l: l.append(ev.les); w.prize = School.PRIZE; q.money += School.PRIZE
 	q.school = l
-	if l.size() == School.LESSONS.size() and w.prize > 0: G.say("%s has passed every lesson at the flying school!" % D.full_name(q), q.fac)
+	if l.size() == School.LESSONS.size() and w.prize > 0: G.say("%s has passed flying school and earned their wings!" % D.full_name(q), q.fac); G.tell(q.id, "You have your wings! You may now fly your military's planes and helicopters.")
 	G.dirty = true; tell_t = 0.0
 	if ev.who.keys().all(func(x): return not G.s.members.has(x) or ev.who[x].time > 0): ev.st = "done"; ev.t = 7.0
 

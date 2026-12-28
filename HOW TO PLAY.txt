@@ -21,7 +21,7 @@ CONTROLS
   Mouse aim/fire   R reload        1 to 9 quick bar  G grenade       H bandage     F torch
   Q squad orders, then 1 to 6. The mouse wheel also changes weapon.
   J today's plan
-  Tab phone        M map           T message       V talk nearby   B radio       Esc settings
+  Tab phone        M map           T message       V talk (45 m)   B radio       Esc settings
   In a vehicle: C changes camera, R plays the next song.
   Helicopter: flies like a sim, with no limit on the angles. Hold Space until it lifts off.
     Mouse: the nose follows the gold ring. Back: nose down, lower and faster. Forward: nose up and climb.
@@ -102,8 +102,12 @@ BRAMBLESTAR'S GARAGE
   vans, lorries, a 16-seat bus and a fire engine. Off-roaders and the dirt bike are quicker on grass and sand.
   Phone > Map or My cars: "Nearest helicopter" and "Nearest jet or plane" guide you to one.
 
-FLYING A PLANE (easy flying, on from the start)
-  Point the mouse where you want to fly (the gold ring) and the plane goes there.
+FLYING A PLANE (simple flying, on from the start)
+  Point the mouse where you want to fly (the gold ring) and the plane goes there. Small, slow moves work best.
+  Shift makes it fly straight and level. Press it whenever you get muddled.
+  Hold W to go faster or S to slow down. Let go and it keeps that speed by itself.
+  The arrow keys steer too, if you would rather not use the mouse.
+  Phone > Settings > Planes has two harder ways to fly: Quick turns faster with the mouse, and Real is all up to you.
   W goes faster   S slows down   A D roll (steer on the ground)   C cockpit or outside view   L (or click the mouse wheel) to look around, and again to face forward   Y talk to the tower
   1. Sit in a plane by the hangars and press Y. Hold W to roll along the yellow line, steer with A D, let go of W to stop.
   2. At the hold line stop and press Y. Turn on to the runway and hold W. It lifts off by itself.
@@ -157,6 +161,7 @@ DAMAGE THAT STAYS
 FLYING SCHOOL (press J, then Flying school)
   Five short lessons: taking off, diving and rolling, landing, dogfighting and helicopters.
   The game tells you what to press, one step at a time. You cannot break anything, and each one pays $1000 the first time.
+  Pass all five and you have your wings: you may fly your military's planes and helicopters, whatever your job is.
 
 DOGFIGHTS (main menu)
   A quick battle that has nothing to do with your world or your save. Pick a jet and a game, and go.
