@@ -29,7 +29,7 @@ jobs:
           u=https://github.com/godotengine/godot/releases/download/$GODOT
           curl -fsSLO $u/Godot_v${GODOT}_linux.x86_64.zip
           curl -fsSLO $u/Godot_v${GODOT}_export_templates.tpz
-          curl -fsSL $u/SHA512-SUMS.txt | grep -E "_linux.x86_64.zip$|v${GODOT}_export_templates.tpz$" | sha512sum -c -
+          curl -fsSL $u/SHA512-SUMS.txt | grep -E "  Godot_v${GODOT}_(linux\.x86_64\.zip|export_templates\.tpz)$" | sha512sum -c -
           unzip -q *_linux.x86_64.zip && mv Godot_v${GODOT}_linux.x86_64 godot
           unzip -q -j *.tpz templates/windows_release_x86_64.exe templates/version.txt
           rm *.zip *.tpz
