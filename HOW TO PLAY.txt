@@ -33,6 +33,7 @@ CONTROLS
     Easier flying: phone > Settings > Helicopters.
   Cars: W go, S brake and reverse, A/D steer, Space handbrake, C changes the view.
     Drift: tap Space while steering with A or D, then hold W to keep sliding. Steer the other way to straighten up.
+    Drifting: tap Space in the bend, then hold W and steer into it. Let go of the steering to straighten up.
     Hold Space too long and you spin round. Fast cars also slide if you floor them in a tight bend, more so in the rain.
     Burnout: stand still and hold Space and W. Add A or D for donuts. Let go of Space to launch.
     "Loose tyres" in the phone's Settings turns off sliding from too much power.
@@ -132,8 +133,12 @@ MEDALS, RANK AND PAINT
   Buy paint for your aircraft there. Some colours need aircraft shot down first. Whatever you fly wears
   your colours, with a mark by the cockpit for every aircraft you have shot down.
 
+HOW MUCH HAPPENS
+  Raids, attacks on outposts and surprises take turns, with quiet time in between.
+  The commander can choose Calm, Normal or War in the phone's Settings. It starts on Calm.
+
 SURPRISES
-  Every few minutes something may happen. Orange marks show where.
+  Now and then something may happen. Orange marks show where.
   Ambush          Soldiers by the road when you are driving. Fight them off.
   Pilot down      Get there before the enemy, hold E to help them up, and bring them back to base.
   Spy             Somebody in our uniform is in the base. Hold E on soldiers to check their papers.

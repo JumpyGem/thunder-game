@@ -34,6 +34,8 @@ var skid := 0.0            # 0 gripping, 1 rear tyres sliding
 var wspin := 0.0           # 0 rolling, 1 rear tyres spinning on the spot
 var yr := 0.0              # turning speed while sliding
 var slip := 0.0            # what others see: how much the tyres are smoking
+var pulled := 0.0
+var front := 0.0           # which way the front wheels point, left is positive
 var drift := 0.0           # points for the slide going on now
 var tyre: Array = []       # smoke from the rear wheels
 var squeal: AudioStreamPlayer3D
@@ -352,7 +354,7 @@ func drive(inp: Dictionary, dt: float, fuel: float) -> float:
 			if absf(inp.steer) > 0.05: guide = 0.0
 			var yaw := hy + (turn + guide) * dt
 			if tyres and on_ground and (skid > 0.02 or absf(slide) > 0.3 or burn): yaw = hy + _slide(turn, th, burn, inp.brake, dt) * dt
-			else: slide = 0.0; yr = turn; drift = 0.0
+			else: slide = 0.0; yr = turn; drift = 0.0; front = steer * 0.42; pulled = turn * absf(speed)
 			var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
 			var sn := stance(global_position, yaw)
 			var n: Vector3 = sn[1]
@@ -381,7 +383,7 @@ func drive(inp: Dictionary, dt: float, fuel: float) -> float:
 				_wheels(sn[2], dt)
 			else: _wheels(PackedFloat32Array(), dt)
 			var locked: bool = tyres and inp.brake and not burn and absf(speed) > 2.0
-			var point := clampf(steer * 0.42 - (atan2(slide, maxf(absf(speed), 1.0)) * 0.8 if skid > 0.2 else 0.0), -0.6, 0.6) # the front wheels point where it is really going
+			var point := front if tyres and skid > 0.12 else steer * 0.42 # in a slide you can see the front wheels steer into it
 			for i in 4:
 				if not parts.has("w%d" % i): continue
 				var roll := speed if i < 2 else (0.0 if locked else speed + wspin * 26.0)
@@ -627,28 +629,59 @@ func _traction(inp: Dictionary, th: float, burn: bool, dt: float) -> float:
 	if inp.brake and v > 5.0 and (absf(inp.steer) > 0.1 or beta > 0.15): k = 1.0; up_rate = 5.0
 	elif burn: k = 0.6; up_rate = 4.0
 	elif loose and th > 0.9 and absf(steer) > 0.85 and speed > 8.0 and speed < 34.0 * pw * wet and pw > 0.3: k = 0.85; up_rate = 1.1 * pw * wet
-	elif beta > 0.14 and v > 4.0: k = clampf(beta * (2.2 if th > 0.3 else 0.9), 0.0, 0.9); up_rate = 2.0
-	skid = move_toward(skid, k, dt * (up_rate if k > skid else 1.5))
-	return 1.0 - 0.3 * wspin
+	elif beta > 0.09 and v > 4.0 and skid > 0.1: k = clampf(0.3 + beta * 1.6, 0.0, 1.0); up_rate = 2.0
+	skid = move_toward(skid, k, dt * (up_rate if k > skid else 2.2))
+	return (1.0 - 0.3 * wspin) * (1.0 - 0.62 * skid)
 
-## The tail is out. Keeps the car moving the way it was going while the body turns, and returns how fast it turns.
+## The tail is out. Each end of the car has tyres that push back against the way they are sliding, up to what the road can hold.
+## Those pushes turn the car and bend its path, so it swings, bites and settles with some weight. Returns how fast it turns.
+const AXLE := 1.32    # middle of the car to each axle
+const SWING := 2.1    # how hard it is to start or stop the car turning round
 func _slide(turn: float, th: float, burn: bool, brake: bool, dt: float) -> float:
 	var v := Vector2(speed, slide).length()
-	var beta := atan2(slide, absf(speed)) if v > 1.0 else 0.0
-	var want := turn
-	if burn: want = steer * 1.9 # donuts
-	else: want = lerpf(turn, steer * (3.2 if brake else 2.3) * clampf(v / 9.0, 0.0, 1.0), skid) - sin(beta) * signf(speed + 0.01) * skid * (0.9 if brake else (2.5 if th > 0.3 else 2.7))
-	yr = move_toward(yr, want, dt * lerpf(14.0, 5.5, skid))
-	var a := yr * dt
+	if burn or v < 3.5 or speed < 0.5 and absf(slide) < 2.0: # nearly standing still: donuts, or just rolling
+		yr = move_toward(yr, steer * 1.9 if burn else turn, dt * (5.5 if burn else 9.0))
+		_carry(yr * dt); slide = move_toward(slide, 0.0, (6.0 if burn else 16.0) * dt); front = steer * 0.42; drift = 0.0
+		return yr
+	if skid < 0.12: # gripping again
+		yr = move_toward(yr, turn, dt * 7.0); _carry(yr * dt); slide = move_toward(slide, 0.0, 26.0 * dt); front = steer * 0.42
+		var now := Vector2(speed, slide).length()
+		if now > 1.0: speed = sqrt(maxf(v * v - slide * slide, 0.0)) if now < v else speed # tyres that grip turn the slide back into speed
+		drift = 0.0
+		return yr
+	var pw: float = 1.0 if spec.has("sport") else 0.7
+	var road := 13.0 * (0.72 if G.s.weather >= 2 else 1.0) * (0.68 if offroad else 1.0)
+	var h := dt / 2.0
+	var push0 := pulled # sideways push of the last moment, which bends the path
+	for n in 2:
+		var beta := atan2(slide, maxf(speed, 0.1)) # nose to the left of the way it is going is positive
+		var swing := yr - (push0 / maxf(v, 4.0)) # how fast the angle itself is growing
+		# the driver's hands: steering into the bend asks for more angle, letting go lets the front wheels follow the road, steering out catches it
+		var ask := signf(steer) * pow(absf(steer), 0.55) * (1.15 if brake else 0.24 + 0.46 * clampf(th, 0.0, 1.0))
+		var trust := 1.0 - smoothstep(0.95, 1.4, absf(beta)) # too far round and nothing the driver does will save it
+		var go := -atan2(slide - yr * AXLE, maxf(absf(speed), 1.0)) # where the front wheels are really heading, to the left
+		var hands := clampf(go * trust + clampf((ask - beta) * 1.7 - swing * 0.42, -0.6, 0.6), -0.68, 0.68)
+		front = move_toward(front, hands, h * 7.0)
+		# tyres
+		var fs := (slide - yr * AXLE) * cos(front) + speed * sin(front) # sideways speed of the front tyres
+		var push := -road * 0.5 * _bite(atan2(fs, absf(speed) + 0.5), 9.0)
+		var used: float = 0.93 if brake else clampf(th, 0.0, 1.0) * (0.5 + 0.26 * pw) * clampf(1.0 - (absf(beta) - absf(ask) - 0.05) * 2.2, 0.35, 1.0) # wheels that spin or lock hold less sideways
+		var back := -road * 0.52 * sqrt(1.0 - used * used) * _bite(atan2(slide + yr * AXLE, absf(speed) + 0.5), 7.0)
+		yr += (back - push * cos(front)) * AXLE / SWING * h
+		yr -= yr * 0.35 * h
+		speed += push * sin(front) * h
+		slide += (push * cos(front) + back) * h; push0 = -(push * cos(front) + back) * cos(beta); pulled = push0
+		_carry(yr * h)
+	if absf(slide) > 1.5 and v > 6.0 and absf(atan2(slide, absf(speed))) > 0.2: drift += absf(atan2(slide, absf(speed))) * v * dt * 4.0
+	return yr
+
+## The body turns under the car's own movement, which keeps going the way it was.
+func _carry(a: float) -> void:
 	var was := speed
 	speed = was * cos(a) - slide * sin(a); slide = slide * cos(a) + was * sin(a)
-	var hold := lerpf(46.0, 4.6 if brake else 6.2 if G.s.weather < 2 and not offroad else 4.6, clampf(skid * 1.15, 0.0, 1.0)) # sideways grip
-	var off := minf(absf(slide), hold * dt)
-	slide -= signf(slide) * off
-	if skid < 0.5 and v > 1.0: speed = signf(speed) * sqrt(maxf(v * v - slide * slide, 0.0)) if absf(speed) > 1.0 else speed # tyres that grip turn the slide back into speed
-	if absf(beta) > 0.2 and v > 6.0: drift += absf(beta) * v * dt * 4.0
-	elif skid < 0.2: drift = 0.0
-	return yr
+
+## How hard a tyre pushes for how far sideways it is slipping: quickly up to its best, then a little less.
+static func _bite(slipping: float, sharp: float) -> float: return sin(1.45 * atan(sharp * slipping))
 
 ## Smoke, squeal and black marks. Works for cars other people drive as well.
 func _tyres(dt: float) -> void:

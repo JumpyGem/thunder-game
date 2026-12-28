@@ -186,8 +186,8 @@ func _attack(dt: float, ps: Array) -> void:
 	var a: Dictionary = S().atk
 	if a.is_empty():
 		next_try -= dt
-		if next_try > 0: return
-		next_try = rng.randf_range(330, 560)
+		if next_try > 0 or not Pace.open(): return
+		next_try = rng.randf_range(330, 560) * Pace.times()
 		var l := []
 		for f in main.ai.roster.facs():
 			for i in S().posts.size():

@@ -402,6 +402,11 @@ func mapped(f: int, p: Vector2) -> bool:
 	return s.mapped[f][c.y * MAPN + c.x] == 1
 
 # ------------------------------------------------------------ messages
+## Goes in the news on the phone without popping up.
+func jot(t: String) -> void:
+	s.log.append([s.day, s.hour, t])
+	while s.log.size() > 40: s.log.pop_front()
+
 func say(t: String, f := -1) -> void:
 	s.log.append([s.day, s.hour, t])
 	while s.log.size() > 40: s.log.pop_front()
@@ -969,6 +974,7 @@ func _do(q: Dictionary, a: String, d: Dictionary) -> void:
 		"coat": if main: main.honours.paint(q, str(d.p))
 		"surp": if main and main.surprise: main.surprise.act(q, d)
 		"quiet": if top: s.quiet = bool(d.on)
+		"pace": if top: s.pace = clampi(int(d.v), 0, 2); dirty = true; Pace.start()
 		"mark": if main and d.pos is Vector3 and (d.pos == Vector3.INF or d.pos.is_finite()): send_fx("mark", {"by": q.id, "pos": d.pos, "veh": str(d.veh), "fac": q.fac})
 		"swap": if main and d.vel is Vector3 and d.vel.is_finite(): main.duo.swap(q, d.vel.limit_length(350.0))
 		"mend": if main and d.at is Vector2: main.front.help(q, str(d.k), d.at)

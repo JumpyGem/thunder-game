@@ -13,7 +13,7 @@ var drawn := ""
 
 static func S() -> Dictionary: return G.s.get("surp", {})
 func start() -> void: # host
-	rng.randomize(); G.s.surp = {}; next = rng.randf_range(260.0, 420.0)
+	rng.randomize(); G.s.surp = {}; next = rng.randf_range(260.0, 420.0); Pace.start()
 
 func _process(dt: float) -> void:
 	if not main.in_world or G.s.is_empty() or G.s.has("arena"): return
@@ -27,7 +27,7 @@ func _process(dt: float) -> void:
 	if S().is_empty():
 		if G.s.get("quiet", false) or not main.fun.ev.is_empty(): return
 		next -= 0.5
-		if next <= 0: next = 20.0; if _begin(["ambush", "pilot", "spy", "power"]): next = rng.randf_range(420.0, 720.0)
+		if next <= 0 and Pace.open(): next = 20.0; if _begin(["ambush", "pilot", "spy", "power"]): next = rng.randf_range(420.0, 720.0) * Pace.times()
 	else: _run(0.5)
 
 func free_players() -> Array: return main.ai.players().filter(func(q): return q.status == "ok")

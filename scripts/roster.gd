@@ -414,7 +414,7 @@ func _finish(g: Dictionary, o: Dictionary) -> void:
 		if main.seats.get(q.id, [""])[0] == g.veh: G.advance(q)
 	for i in o.bots.size(): _park(ai.bots.get(o.bots[i], {}), G.s.vehicles[o.v[i]])
 	if g.kind == "supply" and g.fac == 0: G.s.budget += 1500
-	if g.kind == "border" and g.fac in facs(): G.say("%s's patrol is back. The border is quiet." % D.full_name(G.s.members[g.lead]), g.fac)
+	if g.kind == "border" and g.fac in facs(): G.jot("%s's patrol is back. The border is quiet." % D.full_name(G.s.members[g.lead]))
 	_cancel(g.id, "")
 
 func _park(b: Dictionary, v: Dictionary) -> void:

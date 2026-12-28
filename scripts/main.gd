@@ -507,7 +507,8 @@ func host_hit(by: String, target: String, vid: String, dmg: float) -> void:
 	q.hp = 0
 	if not a.is_empty() and a.id != q.id:
 		if not a.bot or not q.bot: G._rel(a.fac, q.fac, -4)
-		G.say("%s was brought down by %s." % [D.full_name(q), D.full_name(a)], q.fac if q.named else 99)
+		if a.bot and q.bot and Pace.level() < 2: G.jot("%s was brought down by %s." % [D.full_name(q), D.full_name(a)])
+		else: G.say("%s was brought down by %s." % [D.full_name(q), D.full_name(a)], q.fac if q.named else 99)
 	if q.bot and not a.is_empty() and not G.allied(a.fac, q.fac): honours.add(a, "foes")
 	if q.bot and not q.named:
 		G.send_fx("body", {"pos": q.pos, "yaw": q.get("yaw", 0.0), "fac": q.fac, "id": q.id})

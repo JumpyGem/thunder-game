@@ -126,8 +126,14 @@ func _missiles(dt: float) -> void:
 			G.send_fx("boom", {"pos": m.p, "r": 5.0}); G.send_fx("mslend", {"id": m.id})
 			var bot := not _flown(m.tgt)
 			if G.s.has("arena") or m.tgt.begins_with("tr"): main.fun.struck(m.by, m.tgt)
-			elif not v.is_empty(): main.host_hit(m.by, "", m.tgt, D.VEHICLES[v.model].hp * (0.8 if bot else 0.55))
+			elif not v.is_empty(): main.host_hit(m.by, "", m.tgt, _soft(m.by, m.tgt, D.VEHICLES[v.model].hp * (0.8 if bot else 0.55)))
 		elif m.t > 15.0 or m.p.y < W.height(Vector2(m.p.x, m.p.z)): G.send_fx("boom", {"pos": m.p, "r": 3.0}); G.send_fx("mslend", {"id": m.id})
+
+## When it is not all-out war, computer pilots drive each other off: a badly hit plane gets away. Only players finish them.
+func _soft(by: String, vid: String, dmg: float) -> float:
+	if Pace.level() == 2 or G.s.has("arena") or _flown(vid) or not G.s.vehicles.has(vid) or not G.s.members.get(by, {"bot": true}).bot: return dmg
+	var v: Dictionary = G.s.vehicles[vid]; var full: float = D.VEHICLES[v.model].hp
+	return minf(dmg, maxf(0.0, v.hp - full * 0.35)) if Pace.level() == 0 else dmg * 0.6
 
 func _flown(vid: String) -> bool:
 	for id in main.seats: if main.seats[id][0] == vid and main.seats[id][1] == 0 and G.s.members.has(id) and not G.s.members[id].bot: return true
@@ -157,7 +163,9 @@ func _credit() -> void:
 		var q: Dictionary = G.s.members.get(marks[vid], {})
 		marks.erase(vid)
 		if q.is_empty(): continue
-		G.say("%s shot down a %s %s!" % [D.full_name(q), D.FACTIONS[v.fac].name, v.model.to_lower()], q.fac)
+		var line := "%s shot down a %s %s!" % [D.full_name(q), D.FACTIONS[v.fac].name, v.model.to_lower()]
+		if q.bot and Pace.level() < 2: G.jot(line)
+		else: G.say(line, q.fac)
 		if q.bot: continue
 		q.money += 900; q.kills = q.get("kills", 0) + 1
 		G.tell(q.id, "Splash one! $900 bonus.")
@@ -172,19 +180,21 @@ func running(f: int, k: String) -> bool: return G.s.ops.values().any(func(o): re
 func _think(dt: float) -> void:
 	_credit()
 	for f in cool: cool[f] -= dt
+	Pace.tick(dt)
 	next_raid -= dt
 	var ros: Roster = main.ai.roster
 	for f in ros.facs(): # raids on a player's base
 		var foes := range(5).filter(func(e): return G.at_war(f, e))
-		if next_raid <= 0 and foes.size() > 0:
-			next_raid = chance.randf_range(420, 660)
+		if next_raid <= 0 and foes.size() > 0 and Pace.open():
+			next_raid = chance.randf_range(420, 660) * Pace.times()
 			var e: int = foes[chance.randi() % foes.size()]
 			if e == 1 and Front.count(1, "fuel") == 0: next_raid *= 1.7
 			raid(e, f)
 		var b: Dictionary = W.base_of(f)
 		var near := hostile_up(f, b.c, 9500.0 if Front.count(f, "radar") > 0 or f > 1 else 5200.0)
+		if Pace.level() < 2: near = near.filter(func(v): return Pace.raider(v.id, ros.live) or _flown(v.id)) # their everyday patrols are no reason for an alarm
 		if near.size() > 0 and not running(f, "scramble") and cool.get(f, 0.0) <= 0:
-			cool[f] = 120.0
+			cool[f] = 120.0 if Pace.level() == 2 else 600.0 # one alarm for each raid
 			G.say("Air raid! %d %s %s heading for the base. Fighters are scrambling: press J to help." % [near.size(), D.FACTIONS[near[0].fac].name, "plane is" if near.size() == 1 else "planes are"], f)
 			ros._open(f, "scramble", true)
 			G.send_fx("alarm", {"pos": Vector3(b.c.x, b.h + 12, b.c.y)})
@@ -201,7 +211,7 @@ func _think(dt: float) -> void:
 			var g: Vector2 = b.c + Vector2.from_angle(chance.randf() * TAU) * 320.0
 			var a := W.at(g, 3.0); var e: Vector3 = v.pos + Vector3(chance.randf_range(-14, 14), chance.randf_range(-10, 14), chance.randf_range(-14, 14))
 			main.send_shot(a, e, "rifle")
-			if chance.randf() < (0.1 if _flown(v.id) else 0.3): main.host_hit("", "", v.id, 22.0)
+			if chance.randf() < (0.1 if _flown(v.id) else 0.3): main.host_hit("", "", v.id, _soft("", v.id, 22.0))
 
 func raid(e: int, f: int) -> bool:
 	if running(e, "attack"): return false
@@ -217,12 +227,18 @@ func _aim_at(f: int) -> Vector2:
 	return b.c + l[chance.randi() % l.size()].lp
 
 # ------------------------------------------------------------ flying and fighting
-func _foe(f: int, p: Vector3, d: Vector3, r: float) -> String:
+## easy: an everyday patrol, which leaves other patrols alone. Nobody goes after a damaged plane that is limping home either.
+func _foe(f: int, p: Vector3, d: Vector3, r: float, easy := false) -> String:
+	var calm := Pace.level() < 2; var live: Dictionary = main.ai.roster.live
 	var best := ""; var bs := INF
 	for v in G.s.vehicles.values():
 		if v.hp <= 0 or v.has("ev") or v.has("fail") or not G.at_war(f, v.fac) or not Falls.aircraft(v) or not main.vehicles.has(v.id): continue
 		var to: Vector3 = main.vehicles[v.id].global_position - p; var L := to.length()
 		if L > r or not Falls.flying(v): continue
+		if calm and not _flown(v.id):
+			if v.hp < D.VEHICLES[v.model].hp * 0.45: continue
+			if D.VEHICLES[v.model].kind != "jet" or D.VEHICLES[v.model].has("cargo"): continue # not after transports and helicopters
+			if easy and not Pace.raider(v.id, live): continue
 		var s := L * (1.4 - to.normalized().dot(d) * 0.4)
 		if s < bs: bs = s; best = v.id
 	return best
@@ -238,7 +254,7 @@ func fly(b: Dictionary, v: Dictionary, g: Dictionary, r: Dictionary, dt: float) 
 	var on: Dictionary = W.base_of(g.get("on", 0)) if g.kind == "attack" else base
 	if r.look <= 0:
 		r.look = 0.7
-		r.tgt = _foe(g.fac, p, r.dir, 4200.0 if g.kind == "attack" else 15000.0)
+		r.tgt = _foe(g.fac, p, r.dir, 4200.0 if g.kind == "attack" else (15000.0 if Pace.level() == 2 or g.kind != "jets" else 6000.0), g.kind == "jets")
 		if g.kind != "attack": r.quiet = 0.0 if r.tgt != "" else r.quiet + 0.7
 		if r.up > 330.0 or r.quiet > 14.0 or v.hp < D.VEHICLES[v.model].hp * 0.45 or g.kind == "attack" and r.pass >= 3 and r.tgt == "": r.home = true
 	var want := Vector3.ZERO; var top := FAST
@@ -258,7 +274,7 @@ func fly(b: Dictionary, v: Dictionary, g: Dictionary, r: Dictionary, dt: float) 
 		if an < 0.13 and L < 950.0 and r.gun <= 0:
 			r.gun = 0.16
 			main.send_shot(p + r.dir * 8.0, o.global_position + Vector3(chance.randf_range(-6, 6), chance.randf_range(-5, 5), chance.randf_range(-6, 6)), "rifle")
-			if chance.randf() < (0.13 if me else 0.2): main.host_hit(b.id, "", r.tgt, 13.0 if me else 24.0)
+			if chance.randf() < (0.13 if me else 0.2): main.host_hit(b.id, "", r.tgt, _soft(b.id, r.tgt, 13.0 if me else 24.0))
 		if an < 0.4 and L > 500.0 and L < 2600.0 and r.ms <= 0 and threat(r.tgt) == INF:
 			r.ms = chance.randf_range(22, 36) if me else chance.randf_range(12, 20); launch(v, r.tgt, b.id, r.dir * r.v)
 	elif g.kind == "attack":

@@ -1142,6 +1142,7 @@ func _settings() -> void:
 	var c := CheckButton.new(); c.text = "Open microphone (no need to hold V)"; c.button_pressed = main.voice.open_mic; c.toggled.connect(func(v): main.voice.open_mic = v); body.add_child(c)
 	var devs := AudioServer.get_input_device_list()
 	var h4 := row(); label("Microphone", h4); options(devs, Array(devs).find(AudioServer.input_device), func(i): AudioServer.input_device = devs[i], h4)
+	if G.m().rank >= 5: var hq := row(); label("How much happens", hq); options(Pace.NAMES, Pace.level(), func(i): G.act("pace", {"v": i}), hq)
 	if G.m().rank >= 5: var cq := CheckButton.new(); cq.text = "Surprises (ambushes, downed pilots, spies, power cuts)"; cq.button_pressed = not G.s.get("quiet", false); cq.toggled.connect(func(v): G.act("quiet", {"on": not v})); body.add_child(cq)
 	var c2 := CheckButton.new(); c2.text = "Steering help (cars follow the bend when you let go of A and D)"; c2.button_pressed = Vehicle.assist; c2.toggled.connect(func(v): Vehicle.assist = v); body.add_child(c2)
 	var c6 := CheckButton.new(); c6.text = "Loose tyres (fast cars slide if you floor it in a bend)"; c6.button_pressed = Vehicle.loose; c6.toggled.connect(func(v): Vehicle.loose = v); body.add_child(c6)
