@@ -79,7 +79,10 @@ static func fly(v: Vehicle, aim: Vector2, idle: float, keys: Dictionary, atc: At
 	# the path wanted, kept out of the ground
 	var big: bool = v.spec.has("cargo")
 	var steep := 0.75 if big else 1.1
-	var gt := clampf(aim.y, -steep, steep)
+	var gam := asin(clampf(vel.y / sp, -1, 1))
+	# flying level the nose sits a little above the way the plane goes. While shooting or zooming, it is the nose that goes to the marker, so the guns hit there
+	a.point = move_toward(a.get("point", 0.0), 1.0 if keys.get("shoot", false) and not a.gear else 0.0, dt * 3.0)
+	var gt := clampf(aim.y - clampf(asin(clampf(-v.basis.z.y, -1, 1)) - gam, 0.0, 0.14) * a.point, -steep, steep)
 	gt = minf(gt, remap(clampf(sp / vs, 1.08, 1.45), 1.08, 1.45, -0.12, steep))
 	if a.gear: gt = maxf(gt, asin(clampf(-(1.1 + maxf(agl, 0.0) * 0.28) / sp, -1, 1))) # rounds out by itself
 	else:
@@ -87,18 +90,17 @@ static func fly(v: Vehicle, aim: Vector2, idle: float, keys: Dictionary, atc: At
 		for t in [1.5, 3.0, 5.0, 8.0]:
 			var q = Vector2(p.x, p.z) + dir * t
 			gt = maxf(gt, minf(atan2(W.height(q) + 32.0 - p.y, maxf(dir.length() * t, 1.0)), 0.6))
-	var gam := asin(clampf(vel.y / sp, -1, 1))
 	# bank towards the marker, less for a big aircraft and less near the ground
 	var can: float = 0.5 * Flight.RHO * exp(-maxf(p.y, 0.0) / 9000.0) * sp * sp * d.S * (d.cla * d.amax * 0.82 + d.flaps[a.flap][0]) / (d.m * Flight.G0) # Gs the wing has to give at this speed
 	var top_b: float = minf(minf(0.88 if big else 1.45, acos(clampf(1.0 / maxf(can, 1.02), 0.0, 1.0))), clampf(0.04 + agl * 0.02, 0.04, 1.45))
 	var ang := wrapf(aim.x - atan2(-vel.x, -vel.z), -PI, PI) # to the left is positive
-	var bank_t := clampf(-atan(sp * ang * (0.55 if big else 1.1) / Flight.G0), -top_b, top_b) # the tilt that swings it round at the same pace whatever the speed
+	var soft := lerpf(0.3, 1.0, smoothstep(0.0, 0.3, absf(ang))) # a small move of the mouse is a gentle nudge, a big one a hard turn
+	var bank_t := clampf(-atan(sp * ang * soft * (0.75 if big else 1.1) / Flight.G0), -top_b, top_b) # the tilt that swings it round at the same pace whatever the speed
+	a.lean = lerpf(a.get("lean", bank_t), bank_t, 1.0 - exp(-dt * lerpf(4.5, 16.0, smoothstep(0.04, 0.16, absf(ang))))) # a shaky hand does not rock the wings
+	bank_t = a.lean
 	var r := v.basis.x
 	var bank := atan2(-r.y, v.basis.y.y)
 	out.mx = clampf((bank_t - bank) * 1.8, -1, 1)
-	var pull = maxf(0.0, 1.0 / maxf(cos(bank), 0.12) - 1.7) / (d.gmax - 1.0)
-	out.my = clampf((gt - gam) * minf(sp * 0.09, 9.0) + pull, -0.5, 0.75 if big else 0.95)
-	if absf(bank) > 0.9 and absf(bank_t) < 0.5: out.my = minf(out.my, 0.2)
 	var roll: float = keys.get("roll", 0.0)
 	var free: bool = absf(roll) > 0.05 and agl > (220.0 if big else 30.0) # close to the ground it only leans
 	if absf(roll) > 0.05: out.mx = roll if free else clampf((roll * minf(top_b, 0.9) - bank) * 1.8, -1, 1)
@@ -106,10 +108,12 @@ static func fly(v: Vehicle, aim: Vector2, idle: float, keys: Dictionary, atc: At
 		var to := Basis.from_euler(Vector3(gt, aim.x, 0)) * Vector3.FORWARD; var way := vel / sp
 		var g: Vector3 = (Vector3.UP - way * way.y) + ((to - way * to.dot(way)) * sp * 1.6 / Flight.G0).limit_length(d.gmax * 0.6)
 		a.ask = clampf(g.dot(v.basis.y), -Flight.push(d), d.gmax * 0.75)
-	elif gt < gam and absf(bank) < 0.9: # nose down: push properly, as briskly as it pulls up
-		a.ask = maxf(cos(gam) - (gam - gt) * sp * 2.2 / Flight.G0, -Flight.push(d))
-	out.my = minf(out.my, (d.amax * 0.85 - a.aoa) * 6.0)
-	out.steer = 0.0
+	else: # so many G upwards to bend the path to where the pilot points, and more in a turn so that it keeps its height
+		var lift := cos(gam) + (gt - gam) * sp * (1.0 if big else 1.8) / Flight.G0
+		a.ask = clampf(lift / maxf(cos(bank), 0.13) if lift > 0.0 else lift * cos(bank), -Flight.push(d), minf(d.gmax * 0.85, maxf(can, 0.5)))
+	out.my = clampf((a.ask - 1.0) / (d.gmax - 1.0), -0.8, 0.8) # what the stick is seen to do
+	var swing := wrapf(aim.x - head, -PI, PI) # the tail helps with small corrections, so the nose comes round without much tilt
+	out.steer = 0.0 if free else clampf(swing * 4.0, -0.5, 0.5) * (1.0 - smoothstep(0.1, 0.3, absf(swing))) * cos(bank)
 	out.brake = keys.brake or keys.throttle < -0.1 and v.throttle < 0.02
 	out.aim = Vector2(wrapf(aim.x, -PI, PI), aim.y)
 	return out

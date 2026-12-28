@@ -214,6 +214,10 @@ GUNS
 SOUND
   Phone > Sound has a separate volume for guns, engines, sirens, footsteps, weather, voices, the tower, music and alerts.
 
+SHOOTING FROM A PLANE (with "Easy flying" on)
+  Small mouse moves nudge the nose. Big ones make a hard turn.
+  Hold right click to zoom in. The nose then goes right onto the marker, so your guns hit what you point at.
+
 REALISTIC FLYING (turn off "Easy flying" in Settings)
   W S power (it stays where you leave it)   Mouse forward or Up arrow raises the nose, back lowers it
   A D or mouse sideways roll   A D steer on the ground   Left Right arrows work the tail in the air

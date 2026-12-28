@@ -621,6 +621,7 @@ func _ride(dt: float, typing: bool) -> void:
 			if not typing: ky += Vector2(float(Input.is_physical_key_pressed(KEY_LEFT)) - float(Input.is_physical_key_pressed(KEY_RIGHT)), float(Input.is_physical_key_pressed(KEY_UP)) - float(Input.is_physical_key_pressed(KEY_DOWN)))
 			if typing: ky = Vector2.ZERO
 			if ky != Vector2.ZERO: aim_d += ky * dt * (0.7 if veh.spec.has("cargo") else 1.5); aim_d.y = clampf(aim_d.y, -_steep(), _steep()); aim_idle = 0.0
+			i.shoot = not typing and not main.hud.busy() and (Input.is_action_pressed("fire") or Input.is_action_pressed("aim") and not Pad.on)
 			i = FlyHelp.fly(veh, aim_d, aim_idle, i, main.atc, dt)
 			aim_d = i.aim
 			var side := 1.2 if third else 0.6 # the marker never runs off behind the aircraft
