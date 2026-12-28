@@ -26,6 +26,7 @@ func _init() -> void:
 	ok(await until(func(): return G.ammo(tk).Shells < am, 12), "they fire a shell: %d to %d" % [am, G.ammo(tk).Shells])
 	ok(absf(M.vehicles[tk.id].turret_yaw) > 0.5, "and the turret turns here too: %.2f" % M.vehicles[tk.id].turret_yaw)
 	ok(await until(func(): return M.duo.marks.has(id), 10), "their mark arrives")
+	await create_timer(0.8).timeout # time for the friend to see it as well
 	if M.duo.marks.has(id):
 		var c0: int = G.m().money; var c1: int = f.money; M.duo.struck("host", M.duo.where(M.duo.marks[id])); ok(G.m().money == c0 + 500 and f.money == c1 + 500 and not M.duo.marks.has(id), "hitting it pays us both")
 	G.act("swap", {"vel": Vector3.ZERO}); await create_timer(0.4).timeout

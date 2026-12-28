@@ -17,7 +17,7 @@ func _init() -> void:
 	ok(P.placed and G.s.front.posts.size() == 12 and M.front.is_inside_tree(), "joined, and has the war map")
 	await until(func(): return heard.any(func(t): return t.begins_with("TANK")), 15)
 	var a: PackedStringArray = heard.filter(func(t): return t.begins_with("TANK"))[0].split(" "); var vid := a[1]
-	P.teleport(Vector3(float(a[2]) - 4.0, float(a[3]) + 0.5, float(a[4]))); await until(func(): return P.placed, 10); await create_timer(0.8).timeout; M.ask_seat(vid)
+	P.teleport(Vector3(float(a[2]) - 4.0, float(a[3]) + 0.5, float(a[4]))); await until(func(): return P.placed, 10); await until(func(): return G.m().pos.distance_to(P.global_position) < 2.0, 5); await create_timer(0.8).timeout; M.ask_seat(vid)
 	ok(await until(func(): return P.veh != null, 5) and P.seat == 1, "in the second seat"); await create_timer(0.8).timeout
 	print("  heard ", heard.slice(-4), " pos ", P.global_position, " tank ", a, " host sees ", G.m().pos, " veh here ", M.vehicles[vid].global_position if M.vehicles.has(vid) else "none"); if P.veh == null: quit(); return
 	ok(P.ars.guns() == ["Shells", "Machine gun"], "has the guns: %s" % str(P.ars.guns()))
