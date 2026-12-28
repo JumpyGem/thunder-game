@@ -34,6 +34,7 @@ CONTROLS
   Cars: W go, S brake and reverse, A/D steer, Space handbrake, C changes the view.
     Drift: tap Space while steering with A or D, then hold W and keep steering to hold the slide. Let go of A or D to straighten up.
     Hold Space too long and you spin round. Fast cars also slide if you floor them in a tight bend, more so in the rain.
+    Gears change by themselves. The gear and the revs are shown next to your speed.
     Burnout: stand still and hold Space and W. Add A or D for donuts. Let go of Space to launch.
     "Loose tyres" in the phone's Settings turns off sliding from too much power.
     Let go of A and D and the car follows the bend for you. Turn that off in the phone's Settings.

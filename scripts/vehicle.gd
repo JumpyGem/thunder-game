@@ -25,6 +25,8 @@ var moving := 0.0
 var ai := false
 var radio: AudioStreamPlayer3D
 var engine: AudioStreamPlayer3D
+var box: Gearbox          # cars and bikes
+var pedal := 0.0
 var lamp: SpotLight3D
 var crash := 0.0
 static var assist := true # gentle help staying on the road
@@ -168,6 +170,7 @@ func setup(v: Dictionary) -> void:
 	add_child(radio)
 	engine = AudioStreamPlayer3D.new()
 	engine.stream = Sfx.engine(kind)
+	if kind in ["car", "bike"]: box = Gearbox.new(spec)
 	engine.bus = "Engines"; radio.bus = "Sirens"
 	engine.max_distance = 260 if kind in ["jet", "heli"] else 110
 	engine.unit_size = 14 if kind in ["jet", "heli", "tank"] else 6
@@ -332,6 +335,8 @@ func drive(inp: Dictionary, dt: float, fuel: float) -> float:
 			if absf(speed) > lim: rate = maxf(rate, 9)
 			if th > 0 and speed > 0: rate *= clampf(1.15 - speed / top, 0.12, 1.0)
 			if tyres: rate *= _traction(inp, th, burn, dt)
+			pedal = absf(th) if th * speed >= -0.5 else 0.0
+			if box and box.cut > 0.0 and th > 0: rate *= 0.35 # a short breath as it changes gear
 			speed = move_toward(speed, tgt, rate * dt)
 			# ease into a turn, straighten up quickly
 			steer = move_toward(steer, inp.steer, dt * (2.6 if absf(inp.steer) > absf(steer) and inp.steer * steer >= 0 else 6.0))
@@ -595,7 +600,8 @@ func _injuries(dt: float) -> void:
 	if soot == null:
 		soot = StandardMaterial3D.new(); soot.albedo_color = Color(0.03, 0.028, 0.026, 0.88); soot.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; soot.roughness = 1.0
 	for c in get_children(): if c is MeshInstance3D: c.material_overlay = soot if l == 3 else null
-	if l == 3: engine.stop(); speed = 0.0; spin = 0.0
+	if l == 3: engine.stop(); if box: box.hush()
+	if l == 3: speed = 0.0; spin = 0.0
 
 func _puffs(n: int, life: float, a: Color, b: Color, sz: float) -> CPUParticles3D:
 	var c := CPUParticles3D.new()
@@ -780,7 +786,13 @@ func _process(dt: float) -> void:
 		if ai and not radio.playing: radio.stream = Sfx.get_sound("siren"); radio.max_distance = 260; radio.unit_size = 9; radio.volume_db = -9; radio.play()
 	lamp.visible = occupied and (G.s.hour > 18.6 or G.s.hour < 6.2 or G.s.weather >= 2) and global_position.distance_squared_to(get_viewport().get_camera_3d().global_position) < 6400
 	if occupied:
-		if not engine.playing: engine.play()
 		var sp := absf(speed) if driven else moving
-		engine.pitch_scale = clampf(0.6 + sp / spec.top * 1.3 + wspin * 0.7 + (throttle * 0.3 if kind == "jet" else 0.0), 0.4, 2.4)
-	elif engine.playing: engine.stop()
+		if box: box.tick(sp / spec.top, pedal if driven else -1.0, wspin, dt, driven and speed < -0.3)
+		if box and box.kind != "": box.sing(self)
+		else:
+			if not engine.playing: engine.play()
+			if box and box.n > 1: engine.pitch_scale = clampf(0.6 + box.rev * 1.25 - (0.12 if box.cut > 0.0 else 0.0), 0.4, 2.4)
+			else: engine.pitch_scale = clampf(0.6 + sp / spec.top * 1.3 + wspin * 0.7 + (throttle * 0.3 if kind == "jet" else 0.0), 0.4, 2.4)
+	else:
+		if engine.playing: engine.stop()
+		if box: box.hush(); box.rev = 0.0; box.g = 1

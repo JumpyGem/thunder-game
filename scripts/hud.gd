@@ -1270,6 +1270,10 @@ class Overlay extends Control:
 			draw_style_box(hud._sb(Color(Hud.INK, 0.72), 10), Rect2(S.x - 300, y - 12, 280, 114))
 			draw_string(f, Vector2(S.x - 284, y + 10), v.model, HORIZONTAL_ALIGNMENT_LEFT, 260, 17, Hud.GOLD)
 			draw_string(f, Vector2(S.x - 284, y + 50), ("%d knots" if p.veh.kind == "jet" else "%d mph") % int((p.veh.velocity.length() if p.veh.driven else p.veh.moving) * (2.237 if p.veh.kind != "jet" else 1.944)), HORIZONTAL_ALIGNMENT_LEFT, 260, 34)
+			if p.veh.box: # which gear, and a bar for the revs that goes red near the top
+				var bx: Gearbox = p.veh.box; var hot := bx.rev > 0.88
+				if bx.n > 1: draw_string(f, Vector2(S.x - 100, y + 50), bx.name(), HORIZONTAL_ALIGNMENT_RIGHT, 64, 34, Hud.GOLD)
+				draw_rect(Rect2(S.x - 284, y + 62, 248, 7), Color(1, 1, 1, 0.14)); draw_rect(Rect2(S.x - 284, y + 62, 248.0 * clampf(bx.rev, 0.02, 1.0), 7), Color("d9503f") if hot else Hud.GOLD)
 			if p.veh.kind == "heli": draw_string(f, Vector2(S.x - 284, y + 74), "Height %d m   Power %d%%" % [int(p.veh.global_position.y - W.height(Vector2(p.global_position.x, p.global_position.z))), int(p.veh.throttle * 100)], HORIZONTAL_ALIGNMENT_LEFT, 260, 15)
 			draw_string(f, Vector2(S.x - 284, y + 94), "Fuel %d%%    Condition %d%%" % [int(v.fuel * 100), int(100 * v.hp / maxf(1, p.veh.spec.hp))], HORIZONTAL_ALIGNMENT_LEFT, 260, 15)
 		elif p.weapon != "" and D.WEAPONS[p.weapon].mag > 0:
